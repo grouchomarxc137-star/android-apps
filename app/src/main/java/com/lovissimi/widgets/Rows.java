@@ -1,9 +1,9 @@
 package com.lovissimi.widgets;
 import android.content.*;import android.widget.*;import java.util.*;
 public class Rows extends RemoteViewsService {
- public RemoteViewsFactory onGetViewFactory(Intent i){return new RemoteViewsFactory(){
+ public RemoteViewsFactory onGetViewFactory(Intent i){final String list="todo".equals(i.getStringExtra("list"))?"todo":"groceries";return new RemoteViewsFactory(){
  ArrayList<String> items=new ArrayList<>();
- public void onCreate(){} public void onDataSetChanged(){items=Store.read(Rows.this);} public void onDestroy(){items.clear();}
+ public void onCreate(){} public void onDataSetChanged(){items=Store.read(Rows.this,list);} public void onDestroy(){items.clear();}
  public int getCount(){return items.size();} public RemoteViews getViewAt(int p){if(p<0||p>=items.size())return null;String s=items.get(p);RemoteViews v=new RemoteViews(getPackageName(),R.layout.row);v.setTextViewText(R.id.item,"○  "+s);v.setOnClickFillInIntent(R.id.item,new Intent().putExtra("item",s));return v;}
  public RemoteViews getLoadingView(){return null;}public int getViewTypeCount(){return 1;}public long getItemId(int p){return p;}public boolean hasStableIds(){return false;}
  };}
