@@ -13,7 +13,7 @@ import java.util.*;
 import java.util.concurrent.*;
 
 final class LiveCapture {
- final CameraActivity a;
+ CameraActivity a;
  final ExecutorService worker=Executors.newSingleThreadExecutor();
  final ArrayList<Shot> shots=new ArrayList<>();
  Recording rolling;
