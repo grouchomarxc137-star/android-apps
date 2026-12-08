@@ -4,3 +4,5 @@ rootProject.name = 'LovissimiWidgets'
 include ':app'
 
 include ':camera'
+
+include ':gestures'
