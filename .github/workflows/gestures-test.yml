@@ -21,6 +21,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Run vertical swipe regression tests
+        run: |
+          mkdir -p "$RUNNER_TEMP/gesture-tests"
+          javac -d "$RUNNER_TEMP/gesture-tests" gestures/src/main/java/com/lovissimi/gestures/VerticalSwipe.java gestures/tests/VerticalSwipeTest.java
+          java -cp "$RUNNER_TEMP/gesture-tests" com.lovissimi.gestures.VerticalSwipeTest
       - run: gradle :gestures:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
