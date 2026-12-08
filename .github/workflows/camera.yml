@@ -28,9 +28,9 @@ jobs:
           printf '%s' "$SIGNING_KEY" | base64 -d > "$RUNNER_TEMP/lovissimi.p12"
           trap 'rm -f "$RUNNER_TEMP/lovissimi.p12"' EXIT
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
-          "$signer" sign --ks "$RUNNER_TEMP/lovissimi.p12" --ks-type PKCS12 --ks-key-alias lovissimi --ks-pass pass:LovissimiBuildKey --key-pass pass:LovissimiBuildKey --out Lovissimi-Widgets.apk camera/build/outputs/apk/debug/camera-debug.apk
-          "$signer" verify --print-certs Lovissimi-Widgets.apk
+          "$signer" sign --ks "$RUNNER_TEMP/lovissimi.p12" --ks-type PKCS12 --ks-key-alias lovissimi --ks-pass pass:LovissimiBuildKey --key-pass pass:LovissimiBuildKey --out Lovi-Camera.apk camera/build/outputs/apk/debug/camera-debug.apk
+          "$signer" verify --print-certs Lovi-Camera.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Lovi-Camera.apk
-          path: Lovi-Camera
+          name: Lovi-Camera
+          path: Lovi-Camera.apk
