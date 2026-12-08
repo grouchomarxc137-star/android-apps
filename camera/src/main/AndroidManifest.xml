@@ -1,0 +1,12 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+ <uses-permission android:name="android.permission.CAMERA"/>
+ <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+ <uses-permission android:name="android.permission.INTERNET"/>
+ <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+ <uses-feature android:name="android.hardware.camera.any" android:required="true"/>
+ <application android:label="Lovi Camera" android:icon="@drawable/lovi_camera" android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false">
+ <activity android:name=".CameraActivity" android:exported="true" android:screenOrientation="portrait"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
+ <activity android:name=".Updates" android:exported="false"/>
+ <activity android:name=".InstallResult" android:exported="false" android:theme="@android:style/Theme.Material.NoActionBar"/>
+ </application>
+</manifest>
