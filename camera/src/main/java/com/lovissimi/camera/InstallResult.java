@@ -1,0 +1,3 @@
+package com.lovissimi.camera;
+import android.app.Activity;import android.content.Intent;import android.content.pm.PackageInstaller;import android.os.Bundle;import android.widget.Toast;
+public class InstallResult extends Activity { @Override public void onCreate(Bundle b){super.onCreate(b);int status=getIntent().getIntExtra(PackageInstaller.EXTRA_STATUS,PackageInstaller.STATUS_FAILURE);if(status==PackageInstaller.STATUS_PENDING_USER_ACTION){Intent confirmation=getIntent().getParcelableExtra(Intent.EXTRA_INTENT);if(confirmation!=null)startActivity(confirmation);}else if(status!=PackageInstaller.STATUS_SUCCESS)Toast.makeText(this,"Update not installed",Toast.LENGTH_SHORT).show();finish();} }
