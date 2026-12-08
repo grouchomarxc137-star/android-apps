@@ -1,5 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 <uses-permission android:name="android.permission.CAMERA"/>
+<uses-permission android:name="android.permission.VIBRATE"/>
 <uses-feature android:name="android.hardware.camera.flash" android:required="false"/>
 <queries><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent><package android:name="com.openai.chatgpt"/><package android:name="com.google.android.apps.bard"/><package android:name="com.arlosoft.macrodroid"/></queries>
 <application android:label="Lovi Gestures" android:icon="@drawable/lovi_gestures" android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false">
