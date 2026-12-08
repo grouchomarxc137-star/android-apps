@@ -1,6 +1,8 @@
 package com.lovissimi.camera;
 
 import android.Manifest;
+import android.app.Dialog;
+import androidx.camera.core.Camera;
 import android.content.*;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
