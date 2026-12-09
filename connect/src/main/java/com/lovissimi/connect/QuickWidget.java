@@ -1,0 +1,7 @@
+package com.lovissimi.connect;
+import android.app.*;import android.appwidget.*;import android.content.*;import android.widget.*;
+public class QuickWidget extends AppWidgetProvider{
+ static PendingIntent action(Context c,String kind,int id){Intent i=new Intent(c,QuickWidget.class).setAction("com.lovissimi.connect."+kind);return PendingIntent.getBroadcast(c,id,i,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);}
+ @Override public void onUpdate(Context c,AppWidgetManager m,int[] ids){for(int id:ids){RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.quick_widget);v.setOnClickPendingIntent(R.id.widget_ring,action(c,"ring",1));v.setOnClickPendingIntent(R.id.widget_love,action(c,"love",2));m.updateAppWidget(id,v);}}
+ @Override public void onReceive(Context c,Intent i){super.onReceive(c,i);String a=i.getAction();if(!"com.lovissimi.connect.ring".equals(a)&&!"com.lovissimi.connect.love".equals(a))return;PendingResult pending=goAsync();new Thread(()->{String status;try{if(!Api.linked(c))throw new Exception("Pair your phones in Lovi first");Api.send(c,a.endsWith(".ring")?"ring":"love","");status="Sent to Lovi Connect";}catch(Exception e){status=e.getMessage()==null?"Could not send":e.getMessage();}final String result=status;new android.os.Handler(android.os.Looper.getMainLooper()).post(()->Toast.makeText(c,result,Toast.LENGTH_SHORT).show());pending.finish();}).start();}
+}
