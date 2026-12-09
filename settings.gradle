@@ -6,3 +6,5 @@ include ':app'
 include ':camera'
 
 include ':gestures'
+
+include ':connect'
