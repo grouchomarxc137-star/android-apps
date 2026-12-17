@@ -6,7 +6,7 @@ final class Style {
  static int color(Context c,String list,String key,String fallback){try{return Color.parseColor(prefs(c,list).getString(key,fallback));}catch(Exception e){return Color.parseColor(fallback);}}
  static int font(Context c,String list){return prefs(c,list).getInt("font",13);}
  static String symbol(Context c,String list){return prefs(c,list).getString("symbol","○");}
- static String name(Context c,String list){return prefs(c,list).getString("name",list.equals("todo")?"To do":"Groceries");}
+ static String name(Context c,String list){return prefs(c,list).getString("name",list.equals("todo")?"To do":list.equals("groceries")?"Groceries":"My list");}
  static boolean flag(Context c,String list,String key){return prefs(c,list).getBoolean(key,true);}
  static int radius(Context c,String list){return Math.max(0,Math.min(40,prefs(c,list).getInt("radius",24)));}
  static String header(String list){return list.equals("todo")?"#34483E":"#51463E";}
