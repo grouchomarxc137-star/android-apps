@@ -1,0 +1,5 @@
+package com.lovissimi.widgets;
+import android.app.*;import android.appwidget.*;import android.content.*;import android.os.*;import android.widget.*;import java.util.*;
+public class ListConfig extends Activity{
+ @Override public void onCreate(Bundle b){super.onCreate(b);setResult(RESULT_CANCELED);int id=getIntent().getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,AppWidgetManager.INVALID_APPWIDGET_ID);if(id==AppWidgetManager.INVALID_APPWIDGET_ID){finish();return;}AppWidgetManager m=AppWidgetManager.getInstance(this);AppWidgetProviderInfo info=m.getAppWidgetInfo(id);if(info==null||!info.provider.equals(new ComponentName(this,CustomList.class))){finish();return;}ArrayList<String> ids=Lists.all(this);String[] names=new String[ids.size()];for(int i=0;i<names.length;i++)names[i]=Style.name(this,ids.get(i));new AlertDialog.Builder(this).setTitle("Choose a Lovi list").setItems(names,(d,w)->{Lists.bind(this,id,ids.get(w));Groceries.render(this,m,id,CustomList.class);setResult(RESULT_OK,new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id));finish();}).setNegativeButton("Cancel",(d,w)->finish()).setOnCancelListener(d->finish()).show();}
+}
