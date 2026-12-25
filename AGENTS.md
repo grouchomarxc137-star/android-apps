@@ -11,4 +11,4 @@ All new Lovi apps and all future Android app releases must support the built-in 
 
 Widgets: release tags build-N with asset Lovissimi-Widgets.apk; validated in-app by user on 25 December 2026.
 Pods: tags lovi-pods-vX.Y.Z with Lovi-Pods-X.Y.Z.apk, lovi-pods-update.json and GPL source ZIP.
-Future/current apps (e.g. Camera, Music, Connect, Twogether, Neuroscience): apply this same standard on the next authorized app update, each with its own signing identity and release channel. Do not change unrelated production backends or publish private code.
+Future/current apps (e.g. Music, Connect, Twogether, Neuroscience): apply this same standard on the next authorized app update, each with its own signing identity and release channel. Do not change unrelated production backends or publish private code.

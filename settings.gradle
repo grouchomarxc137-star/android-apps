@@ -3,7 +3,6 @@ dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_P
 rootProject.name = 'LovissimiWidgets'
 include ':app'
 
-include ':camera'
 
 include ':gestures'
 

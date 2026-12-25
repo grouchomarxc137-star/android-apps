@@ -1,4 +1,5 @@
 name: Build and release Lovi Pods
+# Pods builds independently of the other apps in this repository.
 on:
   push:
     branches: [main]
