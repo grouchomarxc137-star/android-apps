@@ -119,7 +119,7 @@ android {
         }
     }
 
-    ndkVersion = "30.0.14904198"
+    ndkVersion = "30.0.16248370"
 
     flavorDimensions += "env"
 }

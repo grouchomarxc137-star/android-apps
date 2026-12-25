@@ -39,7 +39,7 @@ Bluetooth state, the Samsung background policy, and whether another AirPods cont
 
 ## Build
 Install JDK 21, Android SDK Platform 37.0, Build Tools 36.0.0 (or AGP-selected version),
-NDK 30.0.14904198 and CMake 3.22.1. From android:
+NDK 30.0.16248370 and CMake 3.22.1. From android:
 ```sh
 ./gradlew :app:assembleFossDebug
 ```
@@ -116,3 +116,5 @@ Use release tag `lovi-pods-v1.3.0` with `Lovi-Pods-1.3.0.apk`, `Lovi-Pods-1.3.0-
 - GitHub Actions builds this source on approved main changes, verifies the original Lovi Pods signing certificate, then publishes the signed APK, SHA-256 manifest and corresponding GPL source ZIP in its own versioned release channel. Other apps' release channels are unaffected.
 - Existing in-app updater verifies download size, digest, package, version and signer; Android may ask for installation confirmation. No background installation or new permissions.
 - Repository source excludes upstream README-only screenshots in android/imgs (available in the upstream project); all build input resources and notices are included.
+
+- CI uses the stable NDK r30 30.0.16248370 in place of the previous r30 release-candidate toolchain; Bluetooth C/C++ source is unchanged.
