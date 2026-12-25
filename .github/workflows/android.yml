@@ -1,10 +1,20 @@
-name: Build Lovissimi Widgets
+name: Build and release Lovi Widgets
 on:
   push:
     branches: [main]
+    paths:
+      - 'app/**'
+      - '.github/workflows/android.yml'
+  pull_request:
+    paths:
+      - 'app/**'
+      - '.github/workflows/android.yml'
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: lovi-widgets-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -18,7 +28,23 @@ jobs:
         with:
           gradle-version: '8.9'
       - run: gradle :app:assembleDebug
-      - name: Sign APK with permanent key
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Lovi-Widgets-build
+          path: app/build/outputs/apk/debug/app-debug.apk
+  release:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Lovi-Widgets-build
+      - name: Sign and validate APK
+        id: apk
         env:
           SIGNING_KEY: ${{ secrets.LOVISSIMI_SIGNING_KEY }}
         run: |
@@ -28,9 +54,28 @@ jobs:
           printf '%s' "$SIGNING_KEY" | base64 -d > "$RUNNER_TEMP/lovissimi.p12"
           trap 'rm -f "$RUNNER_TEMP/lovissimi.p12"' EXIT
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
-          "$signer" sign --ks "$RUNNER_TEMP/lovissimi.p12" --ks-type PKCS12 --ks-key-alias lovissimi --ks-pass pass:LovissimiBuildKey --key-pass pass:LovissimiBuildKey --out Lovissimi-Widgets.apk app/build/outputs/apk/debug/app-debug.apk
-          "$signer" verify --print-certs Lovissimi-Widgets.apk
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Lovissimi-Widgets
-          path: Lovissimi-Widgets.apk
+          "$signer" sign --ks "$RUNNER_TEMP/lovissimi.p12" --ks-type PKCS12 --ks-key-alias lovissimi --ks-pass pass:LovissimiBuildKey --key-pass pass:LovissimiBuildKey --out Lovissimi-Widgets.apk app-debug.apk
+          cert=$("$signer" verify --print-certs Lovissimi-Widgets.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          test "$(echo "$cert" | tr '[:upper:]' '[:lower:]')" = "dc3f0b4b4e8bfc6a5ffcc26027fb9af26b28be7250e9b007dec72e1bc0b2d672" || { echo "Existing app signer mismatch. Refusing release."; exit 1; }
+          aapt=$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -1)
+          pkg=$("$aapt" dump badging Lovissimi-Widgets.apk | head -n 1)
+          echo "$pkg" | grep -q "name='com.lovissimi.widgets'"
+          code=$(echo "$pkg" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")
+          version=$(echo "$pkg" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
+          test -n "$code" && test -n "$version"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Publish new version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION_CODE: ${{ steps.apk.outputs.code }}
+          VERSION_NAME: ${{ steps.apk.outputs.version }}
+        run: |
+          set -eu
+          tag="build-$VERSION_CODE"
+          # Never replace an already published version.
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Version $VERSION_CODE already published; no changes made."
+            exit 0
+          fi
+          gh release create "$tag" Lovissimi-Widgets.apk --target "$GITHUB_SHA" --title "Lovi Widgets v$VERSION_NAME" --notes "Signed Lovi Widgets update." --latest
