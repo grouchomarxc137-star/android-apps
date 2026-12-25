@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="popup_background">#1F2025</color>
+    <color name="popup_text">@color/white</color>
+    <color name="widget_background">#1F2025</color>
+    <color name="lovi_ring_track">#383A42</color>
+    <color name="widget_text">@color/white</color>
+    <color name="colorBackground">#111216</color>
+    <color name="lovi_control_bg">#34363D</color>
+    <color name="lovi_control_pressed">#444852</color>
+    <color name="lovi_control_selected">#31466A</color>
+</resources>
