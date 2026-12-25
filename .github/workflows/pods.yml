@@ -25,6 +25,11 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
+      - name: Set up Android SDK tools
+        uses: android-actions/setup-android@v3
+        with:
+          packages: ''
+          log-accepted-android-sdk-licenses: false
       - name: Install Android SDK and native toolchain
         run: |
           sdkmanager --install "platforms;android-37" "build-tools;36.0.0" "ndk;30.0.14904198" "cmake;3.22.1"
