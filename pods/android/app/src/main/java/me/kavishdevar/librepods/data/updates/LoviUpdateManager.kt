@@ -5,7 +5,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
-import android.widget.Toast
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,11 +37,11 @@ object LoviUpdateManager {
         val p = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
         if (p.getBoolean("lovi_auto_update_check", true) &&
             System.currentTimeMillis() - p.getLong("lovi_last_update_check", 0) > 86400000L) {
-            check(context, true)
+            check(context)
         }
     }
 
-    @Synchronized fun check(context: Context, notify: Boolean = false) {
+    @Synchronized fun check(context: Context) {
         if (mutable.value.busy) return
         val app = context.applicationContext
         mutable.value = State("Checking for updates…", busy = true)
@@ -76,9 +75,6 @@ object LoviUpdateManager {
                     available == null -> State("No Lovi Pods releases have been published on this channel yet.")
                     available.code <= BuildConfig.VERSION_CODE -> State("Lovi Pods is up to date.")
                     else -> State("Version ${available.name} is available.", release = available)
-                }
-                if (notify && available != null && available.code > BuildConfig.VERSION_CODE) {
-                    withContext(Dispatchers.Main) { Toast.makeText(app, "Lovi Pods ${available.name} is available in Settings.", Toast.LENGTH_LONG).show() }
                 }
             } catch (e: Exception) {
                 mutable.value = State("Could not check for updates. Check your connection and try again.")

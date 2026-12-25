@@ -51,8 +51,8 @@ android {
         applicationId = "com.lovissimi.pods"
         targetSdk = 37
         ndk { abiFilters += "arm64-v8a" }
-        versionCode = 5
-        versionName = "1.3.1"
+        versionCode = 6
+        versionName = "1.3.2"
     }
     buildTypes {
         release {

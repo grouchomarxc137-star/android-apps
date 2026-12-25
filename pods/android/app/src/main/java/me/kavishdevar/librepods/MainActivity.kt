@@ -59,6 +59,7 @@ import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import me.kavishdevar.librepods.data.AirPodsNotifications
 import me.kavishdevar.librepods.data.ControlCommandRepository
 import me.kavishdevar.librepods.presentation.navigation.NavigationRoot
+import me.kavishdevar.librepods.presentation.screens.LoviUpdatePrompt
 import me.kavishdevar.librepods.presentation.theme.LibrePodsTheme
 import me.kavishdevar.librepods.presentation.viewmodel.AirPodsViewModel
 import me.kavishdevar.librepods.services.AirPodsService
@@ -112,6 +113,7 @@ class MainActivity : ComponentActivity() {
             CompositionLocalProvider(LocalConfiguration provides configuration) {
                 LibrePodsTheme(darkTheme = dark) {
                     Main()
+                    LoviUpdatePrompt()
                 }
             }
         }
