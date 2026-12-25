@@ -1,0 +1,107 @@
+name: Build and release Lovi Pods
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'pods/**'
+      - '.github/workflows/pods.yml'
+  pull_request:
+    paths:
+      - 'pods/**'
+      - '.github/workflows/pods.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: lovi-pods-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install Android SDK and native toolchain
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$sdkmanager"
+          "$sdkmanager" --list --channel=3 | grep -E 'platforms;android-(36|37)|ndk;30\.0\.14904198' || true
+          "$sdkmanager" --install --channel=3 "platforms;android-37.0" "build-tools;36.0.0" "ndk;30.0.16248370" "cmake;3.22.1"
+      - name: Build FOSS APK
+        working-directory: pods/android
+        run: ./gradlew :app:assembleFossDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lovi-pods-unsigned
+          path: pods/android/app/build/outputs/apk/foss/debug/*.apk
+          if-no-files-found: error
+  release:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: lovi-pods-unsigned
+          path: unsigned
+      - name: Sign, verify and prepare release assets
+        id: release
+        env:
+          LOVI_PODS_SIGNING_BUNDLE: ${{ secrets.LOVI_PODS_SIGNING_BUNDLE }}
+        run: |
+          set -eu
+          test -n "$LOVI_PODS_SIGNING_BUNDLE" || { echo "Lovi Pods signing secret missing; no release published."; exit 1; }
+          umask 077
+          keydir=$(mktemp -d)
+          trap 'rm -rf "$keydir"' EXIT
+          printf '%s' "$LOVI_PODS_SIGNING_BUNDLE" | base64 -d > "$keydir/bundle.zip"
+          unzip -q "$keydir/bundle.zip" -d "$keydir"
+          export PODS_SIGN_PASSWORD="$(cat "$keydir/password.txt")"
+          echo "::add-mask::$PODS_SIGN_PASSWORD"
+          test "$(cat "$keydir/alias.txt")" = "lovi-pods"
+          apk=$(find unsigned -type f -name '*.apk' -print)
+          test "$(printf '%s\n' "$apk" | wc -l)" -eq 1
+          test -f "$apk"
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" sign --ks "$keydir/LoviPods.p12" --ks-type PKCS12 --ks-key-alias lovi-pods --ks-pass env:PODS_SIGN_PASSWORD --key-pass env:PODS_SIGN_PASSWORD --out signed.apk "$apk"
+          "$signer" verify --print-certs signed.apk > "$keydir/cert.txt"
+          cert=$(sed -nE 's/^.*[Ss]igner[^:]*:?[[:space:]]+certificate SHA-256 digest:[[:space:]]*([[:xdigit:]]{64})[[:space:]]*$/\1/p' "$keydir/cert.txt" | tr '[:upper:]' '[:lower:]' | sort -u)
+          test "$cert" = "fdae4bd1084de0c5199db7bd98fbd312bd71d14c30d2a5ec1ef7fbaaadac4063" || { echo "Original Lovi Pods signing certificate mismatch. Refusing release."; exit 1; }
+          aapt=$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -1)
+          pkg=$("$aapt" dump badging signed.apk | head -n 1)
+          echo "$pkg" | grep -q "name='com.lovissimi.pods'"
+          code=$(echo "$pkg" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")
+          version=$(echo "$pkg" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
+          echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'
+          echo "$code" | grep -Eq '^[0-9]+$'
+          mv signed.apk "Lovi-Pods-$version.apk"
+          python3 - "$version" "$code" <<'PY'
+          import hashlib, json, pathlib, sys
+          version, code = sys.argv[1:]
+          p = pathlib.Path(f"Lovi-Pods-{version}.apk")
+          pathlib.Path("lovi-pods-update.json").write_text(json.dumps({
+              "versionName": version, "versionCode": int(code),
+              "sha256": hashlib.sha256(p.read_bytes()).hexdigest(), "size": p.stat().st_size
+          }, indent=2) + "\n")
+          PY
+          git archive --format=zip --prefix=LoviPods/ "$GITHUB_SHA:pods" > "Lovi-Pods-$version-source.zip"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Publish new Pods version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          set -eu
+          tag="lovi-pods-v$VERSION"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Version $VERSION already published; no changes made."
+            exit 0
+          fi
+          gh release create "$tag" "Lovi-Pods-$VERSION.apk" lovi-pods-update.json "Lovi-Pods-$VERSION-source.zip" --target "$GITHUB_SHA" --title "Lovi Pods v$VERSION" --notes "Signed Lovi Pods update with corresponding GPL source." --latest=false
