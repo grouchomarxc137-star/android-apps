@@ -21,6 +21,7 @@ final class LoviSync {
  static final int PERIODIC=21231,NOW=21232;
  static final ExecutorService WORK=Executors.newSingleThreadExecutor();
  static final AtomicBoolean queued=new AtomicBoolean();
+ static final ExecutorService RENDER=Executors.newSingleThreadExecutor();
  static javax.crypto.SecretKey key()throws Exception{
   KeyStore ks=KeyStore.getInstance("AndroidKeyStore");ks.load(null);
   if(!ks.containsAlias(ALIAS)){KeyGenerator g=KeyGenerator.getInstance("AES","AndroidKeyStore");g.init(new KeyGenParameterSpec.Builder(ALIAS,KeyProperties.PURPOSE_ENCRYPT|KeyProperties.PURPOSE_DECRYPT).setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).setKeySize(256).build());g.generateKey();}
@@ -30,7 +31,7 @@ final class LoviSync {
  static String decrypt(String value)throws Exception{String[] a=value.split("\\.");Cipher c=Cipher.getInstance("AES/GCM/NoPadding");c.init(Cipher.DECRYPT_MODE,key(),new GCMParameterSpec(128,Base64.decode(a[0],Base64.NO_WRAP)));return new String(c.doFinal(Base64.decode(a[1],Base64.NO_WRAP)),StandardCharsets.UTF_8);}
  static final class Unauthorized extends IOException{}
  static JSONObject request(String path,JSONObject body,String token)throws Exception{
-  if(!path.equals("login")&&!path.equals("sync"))throw new IOException("Invalid request");
+  if(!path.equals("login")&&!path.equals("sync")&&!path.equals("access-code"))throw new IOException("Invalid request");
   HttpsURLConnection h=(HttpsURLConnection)new URL(ORIGIN+"/api/"+path).openConnection();
   try{
    h.setInstanceFollowRedirects(false);h.setConnectTimeout(7000);h.setReadTimeout(12000);h.setUseCaches(false);h.setRequestMethod("POST");h.setDoOutput(true);h.setRequestProperty("Content-Type","application/json");h.setRequestProperty("Accept","application/json");
@@ -52,7 +53,7 @@ final class LoviSync {
   WORK.execute(()->{try{
    JSONObject r=request("login",LoviData.obj("actor",actor,"code",code,"native",true),"");String token=r.optString("token");
    if(!actor.equals(r.optString("actor"))||!token.matches("[A-Za-z0-9_-]{43}"))throw new IOException("Invalid session");
-   LoviData.link(c,actor,encrypt(token));saveAccessCode(c,actor,code);schedule(c);callback.done(null);sync(c);
+   LoviData.link(c,actor,encrypt(token));if(!r.optBoolean("temporary"))saveAccessCode(c,actor,code);schedule(c);callback.done(null);sync(c);
   }catch(Unauthorized e){callback.done("Incorrect profile code");}catch(Exception e){callback.done("Could not verify the code. Try again online.");}});
  }
  static void connect(Context context,String profile,String code){
@@ -62,10 +63,10 @@ final class LoviSync {
   WORK.execute(()->{try{
    JSONObject r=request("login",LoviData.obj("actor",profile,"code",code,"native",true),"");
    String token=r.optString("token");if(!r.optString("actor").equals(profile)||!token.matches("[A-Za-z0-9_-]{43}"))throw new IOException("Invalid session");
-   LoviData.link(c,profile,encrypt(token));try{saveAccessCode(c,profile,code);}catch(Exception ignored){}schedule(c);sync(c);
+   LoviData.link(c,profile,encrypt(token));if(!r.optBoolean("temporary"))try{saveAccessCode(c,profile,code);}catch(Exception ignored){}schedule(c);sync(c);
   }catch(Unauthorized e){LoviData.status(c,"Incorrect profile or access code",true);}catch(IllegalArgumentException e){LoviData.status(c,e.getMessage(),true);}catch(Exception e){LoviData.status(c,"Could not connect. Try again.",true);}finally{refresh(c);}});
  }
- static void kick(Context context){Context c=context.getApplicationContext();if(!queued.compareAndSet(false,true))return;WORK.execute(()->{try{sync(c);}finally{queued.set(false);}});}
+ static void kick(Context context){Context c=context.getApplicationContext();if(!queued.compareAndSet(false,true))return;WORK.execute(()->{try{sync(c);}catch(RuntimeException e){LoviApplication.record(c,e);}finally{queued.set(false);}});}
  static void sync(Context c){
   boolean changed=false;
   try{
@@ -84,7 +85,7 @@ final class LoviSync {
    }
   }catch(Unauthorized e){LoviData.status(c,"Sign in again",true);}catch(Exception e){try{LoviData.status(c,"Offline · changes saved",false);}catch(RuntimeException storeError){android.util.Log.w("LoviStartup","local state unavailable");}}finally{if(changed)refresh(c);else try{LoviReminders.plan(c);}catch(RuntimeException e){android.util.Log.w("LoviStartup","reminder maintenance deferred");}}
  }
- static void changed(Context c){refresh(c.getApplicationContext());try{schedule(c);}catch(RuntimeException e){android.util.Log.w("LoviStartup","sync scheduling deferred");}kick(c);}
+ static void changed(Context context){Context c=context.getApplicationContext();RENDER.execute(()->{try{refresh(c);schedule(c);}catch(RuntimeException e){LoviApplication.record(c,e);}});kick(c);}
  static void refresh(Context c){try{Groceries.refresh(c);}catch(Exception ignored){}try{LoviReminders.plan(c);}catch(Exception ignored){}}
  static void schedule(Context c){
   JobScheduler scheduler=c.getSystemService(JobScheduler.class);if(scheduler==null)return;

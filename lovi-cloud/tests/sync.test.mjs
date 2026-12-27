@@ -23,6 +23,12 @@ test('HTTP sync refuses unauthenticated access, isolates profiles and deduplicat
  async function call(path,body,token){const res=await fetch('http://127.0.0.1:'+port+'/api/'+path,{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body)});return [res.status,await res.json()]}
  assert.equal((await call('sync',{ops:[]}))[0],401);
  const [,a]=await call('login',{actor:'principessa',code:'test-alpha',native:true}),[,b]=await call('login',{actor:'principe',code:'test-beta',native:true});
+ assert.equal((await call('access-code',{}))[0],401);
+ const [,pair]=await call('access-code',{actor:'principe'},a.token);assert.equal(pair.actor,'principessa');assert.match(pair.code,/^LV-[A-Za-z0-9_-]{24}$/);assert.ok(pair.expires>Date.now());
+ assert.equal((await call('login',{actor:'principe',code:pair.code,native:true}))[0],401);
+ const [pairStatus,paired]=await call('login',{actor:'principessa',code:pair.code,native:true});assert.equal(pairStatus,200);assert.equal(paired.temporary,true);
+ assert.equal((await call('login',{actor:'principessa',code:pair.code,native:true}))[0],401);
+ assert.equal((await call('login',{actor:'principessa',code:'test-alpha',native:true}))[0],200);
  const listId=uuid('custom'),create={id:uuid('o'),kind:'list.import',listId,data:{name:'Example',shared:true,items:[{id:uuid('i'),text:'Example item'}]}};
  let [,r]=await call('sync',{ops:[create]},a.token);assert.equal(r.lists.length,1);assert.equal(r.lists[0].shared,false);
  assert.equal((await call('sync',{ops:[]},b.token))[1].lists.length,0);

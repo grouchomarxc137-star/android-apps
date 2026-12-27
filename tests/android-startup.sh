@@ -34,3 +34,8 @@ adb install -r "$apk"
 launch
 adb shell run-as "$pkg" test -f shared_prefs/lovi_workspace_v2.xml
 echo 'PASS: actual Android cold startup and launch after an in-place replacement'
+
+adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell am instrument -w -e class com.lovissimi.widgets.WorkspaceStartupTest com.lovissimi.widgets.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/lovi-instrumentation.txt
+grep -q 'OK (1 test)' /tmp/lovi-instrumentation.txt
+echo 'PASS: existing shared-list/profile/reminder data and inline profile code on real Android'

@@ -18,9 +18,9 @@ final class WidgetUndo {
   Context c=context.getApplicationContext();if(wake!=null)HANDLER.removeCallbacks(wake);
   long next=Long.MAX_VALUE;for(Object value:prefs(c).getAll().values())if(value instanceof Long)next=Math.min(next,(Long)value);
   AlarmManager am=c.getSystemService(AlarmManager.class);
-  if(next==Long.MAX_VALUE){wake=null;if(am!=null)try{am.cancel(alarm(c));}catch(RuntimeException ignored){}return;}
+  if(next==Long.MAX_VALUE){wake=null;if(am!=null)try{PendingIntent old=PendingIntent.getBroadcast(c,21990,new Intent(c,WidgetUndoReceiver.class).setAction("com.lovissimi.WIDGET_UNDO"),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_NO_CREATE);if(old!=null)am.cancel(old);}catch(RuntimeException ignored){}return;}
   long delay=Math.max(30,next-System.currentTimeMillis());
-  wake=()->finishDue(c);HANDLER.postDelayed(wake,delay);
+  wake=()->{try{finishDue(c);}catch(RuntimeException e){LoviApplication.record(c,e);}};HANDLER.postDelayed(wake,delay);
   // Best-effort durable fallback if Android kills the process before the handler fires.
   if(am!=null){try{am.set(AlarmManager.RTC_WAKEUP,Math.max(System.currentTimeMillis()+100,next),alarm(c));}catch(Exception ignored){}}
  }

@@ -21,14 +21,14 @@ public class WorkspaceActivity extends Activity {
  static final Map<String,String> ASSETS=new HashMap<>();
  static {ASSETS.put("/","text/html");ASSETS.put("/index.html","text/html");ASSETS.put("/app.mjs","text/javascript");ASSETS.put("/gestures.mjs","text/javascript");ASSETS.put("/appearance.mjs","text/javascript");ASSETS.put("/model.mjs","text/javascript");ASSETS.put("/style.css","text/css");ASSETS.put("/icon.svg","image/svg+xml");ASSETS.put("/manifest.webmanifest","application/manifest+json");}
  String quickList="",quickItem="",quickAction="";boolean quick;int navDp=0;FrameLayout root;
- WebView web;Handler handler=new Handler(Looper.getMainLooper());boolean foreground,ready,recovering;
+ WebView web;Handler handler=new Handler(Looper.getMainLooper());boolean foreground,ready,recovering;ProfilePanel profilePanel;
  final Runnable startupTimeout=()->{if(!ready&&!isFinishing()&&!isDestroyed())showRecovery();};
  void startupWarning(String stage,Throwable e){android.util.Log.w("LoviStartup",stage+": "+e.getClass().getSimpleName());}
  void backgroundMaintenance(){Context c=getApplicationContext();LoviSync.WORK.execute(()->{try{LoviSync.schedule(c);}catch(RuntimeException e){startupWarning("schedule",e);}try{LoviReminders.plan(c);}catch(RuntimeException e){startupWarning("reminders",e);}});}
 
  final Runnable poll=new Runnable(){public void run(){if(!foreground)return;LoviSync.kick(WorkspaceActivity.this);handler.postDelayed(this,8000);}};
  @Override public void onCreate(Bundle b){
-  super.onCreate(b);quick=this instanceof QuickWidgetActivity;
+  super.onCreate(b);quick=this instanceof QuickWidgetActivity;profilePanel=new ProfilePanel(this);
   try{if(quick){
    Intent intent=getIntent();int widgetId=intent.getIntExtra("widgetId",-1);AppWidgetProviderInfo info=AppWidgetManager.getInstance(this).getAppWidgetInfo(widgetId);
    if(info==null){finish();return;}Class<?> cls=info.provider.equals(new ComponentName(this,CustomList.class))?CustomList.class:info.provider.equals(new ComponentName(this,Groceries.class))?Groceries.class:info.provider.equals(new ComponentName(this,Todo.class))?Todo.class:null;
@@ -91,12 +91,14 @@ public class WorkspaceActivity extends Activity {
  static boolean allowed(Uri u){return "https".equals(u.getScheme())&&"lovi.local".equals(u.getHost())&&u.getPort()==-1&&u.getQuery()==null&&ASSETS.containsKey(u.getPath());}
  static WebResourceResponse blocked(){return new WebResourceResponse("text/plain","UTF-8",403,"Blocked",Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));}
  @Override protected void onResume(){super.onResume();if(web==null)return;foreground=true;handler.removeCallbacks(poll);handler.post(poll);if(ready)try{web.evaluateJavascript("window.loviRefresh?.()",null);}catch(RuntimeException e){startupWarning("resume",e);showRecovery();}}
- @Override protected void onPause(){foreground=false;handler.removeCallbacks(poll);super.onPause();}
- @Override protected void onDestroy(){handler.removeCallbacks(poll);handler.removeCallbacks(startupTimeout);disposeWeb();super.onDestroy();}
+ @Override protected void onPause(){foreground=false;if(profilePanel!=null)profilePanel.pause();handler.removeCallbacks(poll);super.onPause();}
+ @Override protected void onDestroy(){handler.removeCallbacks(poll);handler.removeCallbacks(startupTimeout);if(profilePanel!=null)profilePanel.hide();disposeWeb();super.onDestroy();}
+ @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request==ProfilePanel.CONFIRM&&profilePanel!=null)profilePanel.result(result);}
  @Override public void onBackPressed(){if(web==null){super.onBackPressed();return;}web.evaluateJavascript("window.loviBack?.()===true",v->{if(!"true".equals(v))finish();});}
  @Override public void onRequestPermissionsResult(int r,String[] p,int[] grants){super.onRequestPermissionsResult(r,p,grants);LoviReminders.deliver(this);}
  final class Bridge{
-  @JavascriptInterface public String state(){try{return LoviData.snapshot(WorkspaceActivity.this).toString();}catch(Exception e){startupWarning("state",e);return LoviData.obj("error","Could not read local lists").toString();}}
+  String lastState;long lastRevision=-1,lastRead;
+  @JavascriptInterface public String state(){try{long now=android.os.SystemClock.elapsedRealtime(),revision=LoviData.revision;if(lastState!=null&&lastRevision==revision&&now-lastRead<4000)return lastState;JSONObject snapshot=LoviData.snapshot(WorkspaceActivity.this);LoviData.put(snapshot,"savedCode",LoviSync.hasAccessCode(WorkspaceActivity.this));lastState=snapshot.toString();lastRevision=revision;lastRead=now;return lastState;}catch(Exception e){startupWarning("state",e);return LoviData.obj("error","Could not read local lists").toString();}}
   @JavascriptInterface public void ready(){runOnUiThread(()->{if(!recovering&&web!=null){if(!ready)android.util.Log.i("LoviStartup","Workspace ready");ready=true;handler.removeCallbacks(startupTimeout);}});}
   @JavascriptInterface public String action(String raw){try{if(raw==null||raw.length()>600000)throw new IllegalArgumentException("Invalid change");LoviData.mutate(WorkspaceActivity.this,new JSONObject(raw));runOnUiThread(()->LoviSync.changed(WorkspaceActivity.this));return LoviData.obj("ok",true).toString();}catch(Exception e){return LoviData.obj("ok",false,"error",e.getMessage()==null?"Could not save item":e.getMessage()).toString();}}
   @JavascriptInterface public void sync(){LoviSync.kick(WorkspaceActivity.this);}
@@ -114,7 +116,9 @@ public class WorkspaceActivity extends Activity {
     if(!m.requestPinAppWidget(new ComponentName(WorkspaceActivity.this,CustomList.class),null,pi))Toast.makeText(WorkspaceActivity.this,"Use your home screen's Choose any list widget",Toast.LENGTH_LONG).show();
    }catch(Exception e){Toast.makeText(WorkspaceActivity.this,"Could not add widget. Use home screen widget picker.",Toast.LENGTH_LONG).show();}});}
   @JavascriptInterface public void themeChanged(String theme){runOnUiThread(()->{if(recovering||isDestroyed())return;try{LoviTheme.set(WorkspaceActivity.this,"light".equals(theme));LoviTheme.bars(WorkspaceActivity.this,quick);if(root!=null&&!quick)root.setBackgroundColor(LoviTheme.base(WorkspaceActivity.this));if(web!=null&&!quick)web.setBackgroundColor(LoviTheme.base(WorkspaceActivity.this));}catch(RuntimeException | LinkageError e){startupWarning("theme",e);}});}
-  @JavascriptInterface public void profileAccess(){if(!quick)runOnUiThread(()->startActivity(new Intent(WorkspaceActivity.this,AccessActivity.class)));}
+  @JavascriptInterface public void profileAccess(){if(!quick)runOnUiThread(()->profilePanel.requestCode());}
+  @JavascriptInterface public void copyProfileCode(){if(!quick)runOnUiThread(()->profilePanel.copy());}
+  @JavascriptInterface public void hideProfileCode(){if(!quick)runOnUiThread(()->profilePanel.hide());}
   @JavascriptInterface public void copyWeb(){runOnUiThread(()->{getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Lovi website",LoviSync.ORIGIN+"/"));Toast.makeText(WorkspaceActivity.this,"Website copied",Toast.LENGTH_SHORT).show();});}
   @JavascriptInterface public void openWeb(){runOnUiThread(()->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(LoviSync.ORIGIN+"/")));}catch(Exception e){Toast.makeText(WorkspaceActivity.this,"No browser available",Toast.LENGTH_SHORT).show();}});}
   @JavascriptInterface public void openSettings(){runOnUiThread(()->startActivity(new Intent(WorkspaceActivity.this,UpdateActivity.class)));}

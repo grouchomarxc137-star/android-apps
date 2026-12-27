@@ -18,6 +18,7 @@ public class UpdateActivity extends Activity {
   String version="";try{version=getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception ignored){}
   TextView name=label("Lovi Widget",20,INK);name.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));card.addView(name);gap(card,4);card.addView(label("Installed version "+version,14,MUTED));gap(card,18);
   updateAction=label("Check for updates  ›",16,LoviTheme.light(this)?0xffffffff:0xff192d20);updateAction.setGravity(Gravity.CENTER);updateAction.setPadding(dp(14),dp(14),dp(14),dp(14));updateAction.setBackground(Style.shape(SAGE,dp(15)));card.addView(updateAction);updateAction.setOnClickListener(v->{v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);if(available!=null)download();else check();});gap(card,12);status=label("",14,MUTED);card.addView(status);
+  gap(root,20);TextView report=label("Copy crash details",15,SAGE);report.setGravity(Gravity.CENTER);report.setPadding(dp(12),dp(12),dp(12),dp(12));root.addView(report);report.setOnClickListener(v->{try{ClipboardManager cm=getSystemService(ClipboardManager.class);if(cm!=null){cm.setPrimaryClip(ClipData.newPlainText("Lovi crash details",LoviApplication.report(this)));Toast.makeText(this,"Crash details copied",Toast.LENGTH_SHORT).show();}}catch(RuntimeException ignored){}});
   setContentView(root);root.requestApplyInsets();check();
  }
  void check(){
