@@ -71,11 +71,11 @@ dialog .card{margin:6px 0}
 @media(max-width:360px){.mobile-top .status{max-width:62px}.brand strong{font-size:17px}.mobile-top .brand img{width:28px;height:28px}}
 /* Warm, quiet light mode with accessible contrast; dark mode keeps its sage palette. */
 :root{--lovi-bottom:env(safe-area-inset-bottom,0px);--primary-ink:#192d20;--nav-shadow:#0001}
-:root[data-theme=light]{--base:#f5f3ee;--sidebar:#eeeee7;--surface:#fffefb;--raised:#e6ede5;--ink:#252c27;--muted:#657168;--sage:#315c48;--warm:#745c4a;--subtle:#e0e1da;--danger:#a03541;--gold:#a8751d;--shadow:0 12px 40px #333b2d16;--primary-ink:#fffefa;--nav-shadow:#37412d0c}
+:root[data-theme=light]{--base:#faf9f6;--sidebar:#f2efe9;--surface:#fffefa;--raised:#dce5d9;--ink:#302c28;--muted:#68645e;--sage:#3d654f;--warm:#745c4a;--subtle:#e2ddd5;--danger:#a03541;--gold:#a8751d;--shadow:0 12px 40px #333b2d16;--primary-ink:#fffefa;--nav-shadow:#37412d0c}
 button.primary{color:var(--primary-ink);box-shadow:0 1px 2px #0001}
-:root[data-theme=light] button.soft{color:#315c48;background:#e6ede5}
-:root[data-theme=light] .list-card .token{background:#dce7dc;color:#315d47}
-:root[data-theme=light] .list-card.warm .token{background:#eee3d7;color:#755e4a}
+:root[data-theme=light] button.soft{color:#315c48;background:#dce5d9}
+:root[data-theme=light] .list-card .token{background:#e6e2ed;color:#51476b}
+:root[data-theme=light] .list-card.warm .token{background:#e9ddd1;color:#755e4a}
 :root[data-theme=light] .card,:root[data-theme=light] .list-card{box-shadow:0 2px 6px #333b2d06}
 :root[data-theme=light] .tabbar{background:#fbfaf7;box-shadow:0 -4px 16px var(--nav-shadow)}
 :root[data-theme=light] .tick{border-color:#9ca99e}
@@ -111,7 +111,7 @@ input,textarea,[contenteditable=true]{user-select:text;-webkit-user-select:text;
 #sheetBody .section-title h2{font-size:16px}
 .delete-card{margin-top:13px!important}
 .sheet-title h2{overflow-wrap:anywhere;min-width:0}
-.preview-items{padding-top:5px}
+.preview-items{padding-top:9px}
 #previewShared{display:flex;align-items:center;color:inherit;opacity:.62;margin-left:auto}
 #previewShared[hidden]{display:none}
 #previewShared svg{width:13px;height:13px}
@@ -130,3 +130,14 @@ input,textarea,[contenteditable=true]{user-select:text;-webkit-user-select:text;
 @media(max-width:420px){.reminder-row{display:grid;grid-template-columns:minmax(0,1fr) 40px;align-items:end;gap:8px}.reminder-row .field:first-child{grid-column:1;grid-row:1}.reminder-row .recipient{max-width:none;grid-column:1;grid-row:2}.reminder-row .icon{grid-column:2;grid-row:1}.reminder-row input,.reminder-row select{min-width:0;font-size:14px}.reminder-row .field{margin:0}}
 
 .profile-code-row{padding:14px 16px;border-bottom:1px solid var(--subtle);display:grid;gap:10px}.profile-code-row small{display:block;color:var(--muted);font-size:12px;line-height:1.35;margin-top:3px}.profile-code-value{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;background:var(--raised);border:1px solid var(--subtle);border-radius:11px;padding:8px 12px;font-family:ui-monospace,monospace;font-size:15px;overflow-wrap:anywhere;user-select:none}.profile-code-row .soft{flex-shrink:0}.profile-code-row .row{align-items:center}
+
+/* Long-press should never select noneditable content or open an unintended menu. */
+.taskbody:active{transform:none}
+:root[data-theme=light] .list-card:not(.warm) .token:has(svg circle){background:#dce5d9;color:#3d654f}
+:root[data-theme=light] .tag{background:#e7ebe3;color:#3d654f}
+.menu-row{min-height:54px}
+.menu-row span:nth-child(2){overflow-wrap:anywhere}
+.profile-code-value{min-width:0;word-break:break-word}
+#previewShared{margin-left:0;margin-right:2px}
+#previewShared:not([hidden])~.preview-add{margin-left:auto}
+@media(max-width:740px){.sheet-scroll+.primary{margin-top:12px}.reminder-row input[type=datetime-local]{max-width:100%}}

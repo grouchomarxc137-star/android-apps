@@ -82,13 +82,33 @@ public class WorkspaceActivity extends Activity {
   @JavascriptInterface public void hideProfileCode(){if(!quick)runOnUiThread(()->{if(profileCodeBridge!=null)profileCodeBridge.hide();});}
   @JavascriptInterface public void copyWeb(){runOnUiThread(()->{try{ClipboardManager cm=getSystemService(ClipboardManager.class);if(cm!=null){cm.setPrimaryClip(ClipData.newPlainText("Lovi website",LoviSync.ORIGIN+"/"));Toast.makeText(WorkspaceActivity.this,"Website copied",Toast.LENGTH_SHORT).show();}}catch(RuntimeException ignored){}});}
   @JavascriptInterface public void openWeb(){runOnUiThread(()->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(LoviSync.ORIGIN+"/")));}catch(Exception e){Toast.makeText(WorkspaceActivity.this,"No browser available",Toast.LENGTH_SHORT).show();}});}
-  @JavascriptInterface public void themeChanged(String theme){if(quick)return;runOnUiThread(()->{if(web==null||isDestroyed())return;try{
-   boolean light="light".equals(theme);int color=light?0xffF3F2ED:0xff151716;
-   web.setBackgroundColor(color);if(web.getParent() instanceof View)((View)web.getParent()).setBackgroundColor(color);
-   getWindow().setStatusBarColor(color);getWindow().setNavigationBarColor(color);
-   View decor=getWindow().getDecorView();int mask=View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-   decor.setSystemUiVisibility((decor.getSystemUiVisibility()&~mask)|(light?mask:0));
-  }catch(RuntimeException ignored){}});}
+  // Paint only existing safe-area padding; do not opt out of Android's inset handling.
+  @JavascriptInterface public void themeChanged(String theme){runOnUiThread(()->{
+   if(web==null||isFinishing()||isDestroyed())return;try{
+    boolean light="light".equals(theme);
+    int base=light?0xfffaf9f6:0xff151716;
+    int nav=quick?(light?0xfffffefa:0xff242725):(light?0xfffbfaf7:0xff1b201d);
+    if(web.getParent() instanceof FrameLayout){
+     FrameLayout root=(FrameLayout)web.getParent();
+     root.setBackground(new android.graphics.drawable.Drawable(){
+      final android.graphics.Paint paint=new android.graphics.Paint();
+      @Override public void draw(android.graphics.Canvas canvas){
+       if(!quick)canvas.drawColor(base);
+       int padding=root.getPaddingBottom();
+       if(padding>0){paint.setColor(nav);canvas.drawRect(0,root.getHeight()-padding,root.getWidth(),root.getHeight(),paint);}
+      }
+      @Override public void setAlpha(int a){paint.setAlpha(a);}
+      @Override public void setColorFilter(android.graphics.ColorFilter f){paint.setColorFilter(f);}
+      @Override public int getOpacity(){return android.graphics.PixelFormat.TRANSLUCENT;}
+     });
+    }
+    if(!quick){web.setBackgroundColor(base);getWindow().setStatusBarColor(base);}
+    getWindow().setNavigationBarColor(nav);
+    View decor=getWindow().getDecorView();
+    int mask=View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR|(quick?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+    decor.setSystemUiVisibility((decor.getSystemUiVisibility()&~mask)|(light?mask:0));
+   }catch(RuntimeException ignored){}
+  });}
   @JavascriptInterface public void openSettings(){runOnUiThread(()->startActivity(new Intent(WorkspaceActivity.this,UpdateActivity.class)));}
   @JavascriptInterface public void updates(){openSettings();}
   @JavascriptInterface public String version(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception e){return "";}}

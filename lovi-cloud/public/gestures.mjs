@@ -1,8 +1,8 @@
 // Pointer-driven list reorder, anchored swipe actions, and modal drag-to-dismiss.
-export function installGestures({getState,onReorder,onComplete,onContext,onEdit,onClose,onHaptic,onGestureEnd}){
- let drag=null,swipe=null,pull=null,suppress=0,held=null;
+export function installGestures({getState,onReorder,onComplete,onEdit,onClose,onHaptic,onGestureEnd}){
+ let drag=null,swipe=null,pull=null,suppress=0,held=null,press=null;
  const stopHold=s=>{if(s?.timer)clearTimeout(s.timer);};
- const active=()=>!!(drag||swipe||pull?.moving||held!==null);
+ const active=()=>!!(drag||swipe||pull?.moving||held!==null||press!==null);
  const rows=box=>Array.from(box.children).filter(r=>r.matches('.task[data-task]'));
  function gestureEnd(){onGestureEnd?.()}
  function clickGuard(){suppress=performance.now()+350}
@@ -30,7 +30,7 @@ export function installGestures({getState,onReorder,onComplete,onContext,onEdit,
   gestureEnd();
  }
  document.addEventListener('pointerdown',e=>{
-  if(e.button!==0||drag||swipe||pull||held!==null)return;
+  if(e.button!==0||drag||swipe||pull||held!==null||press)return;
   const handle=e.target.closest('[data-handle]');
   if(handle){const row=handle.closest('.task'),box=row?.parentElement;if(!row||!box?.matches('[data-reorder]'))return;
    const r=row.getBoundingClientRect();drag={box,row,list:row.dataset.listid,id:row.dataset.task,pointer:e.pointerId,start:e.clientY,last:e.clientY,offset:e.clientY-r.top,moving:false,original:rows(box).map(r=>r.dataset.task)};
@@ -39,10 +39,16 @@ export function installGestures({getState,onReorder,onComplete,onContext,onEdit,
   const header=e.target.closest('.sheet-drag-zone');
   if(header&&!e.target.closest('button,input,select')){const sheet=header.closest('dialog');if(sheet){pull={sheet,pointer:e.pointerId,start:e.clientY,startX:e.clientX,dy:0,moving:false,at:performance.now()};header.setPointerCapture(e.pointerId);e.preventDefault();return;}}
   const front=e.target.closest('.task-front');if(front&&!e.target.closest('.tick,.star,.handle,.row-remove')){const row=front.closest('.task');if(!row)return;swipe={row,front,pointer:e.pointerId,x:e.clientX,y:e.clientY,dx:0,start:row.classList.contains('revealed')?-92:0,moving:false};
-   const s=swipe;s.timer=setTimeout(()=>{if(swipe!==s||s.moving)return;swipe=null;held=s.pointer;clickGuard();onHaptic();onContext?.(row.dataset.listid,row.dataset.task);},480);
+   const s=swipe;s.timer=setTimeout(()=>{if(swipe!==s||s.moving)return;swipe=null;held=s.pointer;},480);return;
+  }
+  // Suppress purposeless hold-to-select/tap on ordinary surfaces, not text fields.
+  if(!e.target.closest('input,textarea,select,[contenteditable=true]')){
+   const p={pointer:e.pointerId,x:e.clientX,y:e.clientY};press=p;
+   p.timer=setTimeout(()=>{if(press===p){press=null;held=p.pointer;}},480);
   }
  });
  document.addEventListener('pointermove',e=>{
+  if(press?.pointer===e.pointerId&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>10){stopHold(press);press=null;gestureEnd();}
   if(drag?.pointer===e.pointerId){moveDrag(e.clientY);e.preventDefault();return}
   if(pull?.pointer===e.pointerId){const dy=e.clientY-pull.start;if(dy>6)pull.moving=true;pull.dy=Math.max(0,dy);if(pull.moving){pull.sheet.style.transition='none';pull.sheet.style.transform='translateY('+pull.dy+'px)';e.preventDefault()}return}
   if(!swipe||swipe.pointer!==e.pointerId)return;const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;
@@ -50,12 +56,13 @@ export function installGestures({getState,onReorder,onComplete,onContext,onEdit,
   swipe.dx=dx;swipe.front.style.transition='none';swipe.front.style.transform='translateX('+Math.min(0,Math.max(-110,swipe.start+dx))+'px)';e.preventDefault();
  },{passive:false});
  function end(e,cancel=false){
+  if(press?.pointer===e.pointerId){stopHold(press);press=null;gestureEnd();return;}
   if(held===e.pointerId){held=null;clickGuard();gestureEnd();return;}
   if(drag?.pointer===e.pointerId){endDrag(cancel);return}
   if(pull?.pointer===e.pointerId){const p=pull;pull=null;const close=!cancel&&p.moving&&(p.dy>82||(p.dy>30&&p.dy/(performance.now()-p.at)>.45));p.sheet.style.transition='';p.sheet.style.transform='';if(close){clickGuard();onHaptic();onClose();}gestureEnd();return}
   if(!swipe||swipe.pointer!==e.pointerId)return;const s=swipe;stopHold(s);swipe=null;if(!s.moving){gestureEnd();return}
   s.front.style.transition='';s.front.style.transform='';clickGuard();
-  const open=!cancel&&s.start+s.dx<-42;s.row.classList.toggle('revealed',open);if(open)onHaptic();
+  const open=cancel?s.start<0:s.start+s.dx<-42;s.row.classList.toggle('revealed',open);if(open)onHaptic();
   gestureEnd();
  }
  document.addEventListener('pointerup',e=>end(e));document.addEventListener('pointercancel',e=>end(e,true));
