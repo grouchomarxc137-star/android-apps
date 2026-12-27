@@ -21,7 +21,7 @@ public class WorkspaceActivity extends Activity {
  static final Map<String,String> ASSETS=new HashMap<>();
  static {ASSETS.put("/","text/html");ASSETS.put("/index.html","text/html");ASSETS.put("/app.mjs","text/javascript");ASSETS.put("/gestures.mjs","text/javascript");ASSETS.put("/appearance.mjs","text/javascript");ASSETS.put("/model.mjs","text/javascript");ASSETS.put("/style.css","text/css");ASSETS.put("/icon.svg","image/svg+xml");ASSETS.put("/manifest.webmanifest","application/manifest+json");}
  String quickList="",quickItem="",quickAction="";boolean quick;
- WebView web;Handler handler=new Handler(Looper.getMainLooper());boolean foreground;
+ WebView web;Handler handler=new Handler(Looper.getMainLooper());boolean foreground;ProfileCodeBridge profileCodeBridge;
  final Runnable poll=new Runnable(){public void run(){if(!foreground)return;LoviSync.kick(WorkspaceActivity.this);handler.postDelayed(this,8000);}};
  @Override public void onCreate(Bundle b){
   super.onCreate(b);quick=this instanceof QuickWidgetActivity;
@@ -56,12 +56,12 @@ public class WorkspaceActivity extends Activity {
  static boolean allowed(Uri u){return "https".equals(u.getScheme())&&"lovi.local".equals(u.getHost())&&u.getPort()==-1&&u.getQuery()==null&&ASSETS.containsKey(u.getPath());}
  static WebResourceResponse blocked(){return new WebResourceResponse("text/plain","UTF-8",403,"Blocked",Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));}
  @Override protected void onResume(){super.onResume();if(web==null)return;foreground=true;handler.removeCallbacks(poll);handler.post(poll);LoviReminders.plan(this);if(web!=null)web.evaluateJavascript("window.loviRefresh?.()",null);}
- @Override protected void onPause(){foreground=false;handler.removeCallbacks(poll);super.onPause();}
- @Override protected void onDestroy(){handler.removeCallbacks(poll);if(web!=null){web.removeJavascriptInterface("LoviNative");web.destroy();web=null;}super.onDestroy();}
+ @Override protected void onPause(){foreground=false;if(profileCodeBridge!=null)profileCodeBridge.hide();handler.removeCallbacks(poll);super.onPause();}
+ @Override protected void onDestroy(){handler.removeCallbacks(poll);if(profileCodeBridge!=null)profileCodeBridge.hide();if(web!=null){web.removeJavascriptInterface("LoviNative");web.destroy();web=null;}super.onDestroy();}
  @Override public void onBackPressed(){if(web==null){super.onBackPressed();return;}web.evaluateJavascript("window.loviBack?.()===true",v->{if(!"true".equals(v))finish();});}
  @Override public void onRequestPermissionsResult(int r,String[] p,int[] grants){super.onRequestPermissionsResult(r,p,grants);LoviReminders.deliver(this);}
  final class Bridge{
-  @JavascriptInterface public String state(){try{return LoviData.snapshot(WorkspaceActivity.this).toString();}catch(Exception e){return LoviData.obj("actor","local","linked",false,"lists",new JSONArray(),"status","Could not read local lists","pending",0).toString();}}
+  @JavascriptInterface public String state(){try{JSONObject state=LoviData.snapshot(WorkspaceActivity.this);LoviData.put(state,"savedCode",LoviSync.hasAccessCode(WorkspaceActivity.this));return state.toString();}catch(Exception e){return LoviData.obj("actor","local","linked",false,"lists",new JSONArray(),"status","Could not read local lists","pending",0).toString();}}
   @JavascriptInterface public String action(String raw){try{if(raw==null||raw.length()>600000)throw new IllegalArgumentException("Invalid change");LoviData.mutate(WorkspaceActivity.this,new JSONObject(raw));runOnUiThread(()->LoviSync.changed(WorkspaceActivity.this));return LoviData.obj("ok",true).toString();}catch(Exception e){return LoviData.obj("ok",false,"error",e.getMessage()==null?"Could not save item":e.getMessage()).toString();}}
   @JavascriptInterface public void sync(){LoviSync.kick(WorkspaceActivity.this);}
   @JavascriptInterface public void connect(String profile,String code){LoviSync.connect(WorkspaceActivity.this,profile,code);}
@@ -77,6 +77,18 @@ public class WorkspaceActivity extends Activity {
     PendingIntent pi=PendingIntent.getBroadcast(WorkspaceActivity.this,cloud.hashCode(),callback,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_MUTABLE);
     if(!m.requestPinAppWidget(new ComponentName(WorkspaceActivity.this,CustomList.class),null,pi))Toast.makeText(WorkspaceActivity.this,"Use your home screen's Choose any list widget",Toast.LENGTH_LONG).show();
    }catch(Exception e){Toast.makeText(WorkspaceActivity.this,"Could not add widget. Use home screen widget picker.",Toast.LENGTH_LONG).show();}});}
+  @JavascriptInterface public void profileAccess(){if(!quick)runOnUiThread(()->{if(profileCodeBridge==null)profileCodeBridge=new ProfileCodeBridge(WorkspaceActivity.this);profileCodeBridge.load();});}
+  @JavascriptInterface public void copyProfileCode(){if(!quick)runOnUiThread(()->{if(profileCodeBridge!=null)profileCodeBridge.copy();});}
+  @JavascriptInterface public void hideProfileCode(){if(!quick)runOnUiThread(()->{if(profileCodeBridge!=null)profileCodeBridge.hide();});}
+  @JavascriptInterface public void copyWeb(){runOnUiThread(()->{try{ClipboardManager cm=getSystemService(ClipboardManager.class);if(cm!=null){cm.setPrimaryClip(ClipData.newPlainText("Lovi website",LoviSync.ORIGIN+"/"));Toast.makeText(WorkspaceActivity.this,"Website copied",Toast.LENGTH_SHORT).show();}}catch(RuntimeException ignored){}});}
+  @JavascriptInterface public void openWeb(){runOnUiThread(()->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(LoviSync.ORIGIN+"/")));}catch(Exception e){Toast.makeText(WorkspaceActivity.this,"No browser available",Toast.LENGTH_SHORT).show();}});}
+  @JavascriptInterface public void themeChanged(String theme){if(quick)return;runOnUiThread(()->{if(web==null||isDestroyed())return;try{
+   boolean light="light".equals(theme);int color=light?0xffF3F2ED:0xff151716;
+   web.setBackgroundColor(color);if(web.getParent() instanceof View)((View)web.getParent()).setBackgroundColor(color);
+   getWindow().setStatusBarColor(color);getWindow().setNavigationBarColor(color);
+   View decor=getWindow().getDecorView();int mask=View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+   decor.setSystemUiVisibility((decor.getSystemUiVisibility()&~mask)|(light?mask:0));
+  }catch(RuntimeException ignored){}});}
   @JavascriptInterface public void openSettings(){runOnUiThread(()->startActivity(new Intent(WorkspaceActivity.this,UpdateActivity.class)));}
   @JavascriptInterface public void updates(){openSettings();}
   @JavascriptInterface public String version(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception e){return "";}}

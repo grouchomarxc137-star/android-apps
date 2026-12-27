@@ -30,7 +30,7 @@ final class LoviSync {
  static String decrypt(String value)throws Exception{String[] a=value.split("\\.");Cipher c=Cipher.getInstance("AES/GCM/NoPadding");c.init(Cipher.DECRYPT_MODE,key(),new GCMParameterSpec(128,Base64.decode(a[0],Base64.NO_WRAP)));return new String(c.doFinal(Base64.decode(a[1],Base64.NO_WRAP)),StandardCharsets.UTF_8);}
  static final class Unauthorized extends IOException{}
  static JSONObject request(String path,JSONObject body,String token)throws Exception{
-  if(!path.equals("login")&&!path.equals("sync"))throw new IOException("Invalid request");
+  if(!path.equals("login")&&!path.equals("sync")&&!path.equals("access-code"))throw new IOException("Invalid request");
   HttpsURLConnection h=(HttpsURLConnection)new URL(ORIGIN+"/api/"+path).openConnection();
   try{
    h.setInstanceFollowRedirects(false);h.setConnectTimeout(7000);h.setReadTimeout(12000);h.setUseCaches(false);h.setRequestMethod("POST");h.setDoOutput(true);h.setRequestProperty("Content-Type","application/json");h.setRequestProperty("Accept","application/json");
@@ -42,6 +42,10 @@ final class LoviSync {
    try(InputStream in=h.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){if(out.size()+n>8*1024*1024)throw new IOException("Response too large");out.write(b,0,n);}JSONObject result=new JSONObject(new String(out.toByteArray(),StandardCharsets.UTF_8));if(!result.optBoolean("ok"))throw new IOException("Request failed");return result;}
   }finally{h.disconnect();}
  }
+ static SharedPreferences accessPrefs(Context c){return c.getSharedPreferences("lovi_private_access_v1",0);}
+ static boolean hasAccessCode(Context c){try{return LoviData.profile(LoviData.account(c))&&LoviData.account(c).equals(accessPrefs(c).getString("actor",""))&&!accessPrefs(c).getString("code","").isEmpty();}catch(RuntimeException e){return false;}}
+ static String readAccessCode(Context c)throws Exception{return hasAccessCode(c)?decrypt(accessPrefs(c).getString("code","")):"";}
+ static void saveAccessCode(Context c,String actor,String code)throws Exception{if(actor.equals(LoviData.account(c)))accessPrefs(c).edit().putString("actor",actor).putString("code",encrypt(code)).commit();}
  static void connect(Context context,String profile,String code){
   Context c=context.getApplicationContext();if(!LoviData.profile(profile)||code==null||code.isEmpty()||code.length()>256)return;
   String existing=LoviData.account(c);if(!existing.isEmpty()&&!existing.equals(profile)){LoviData.status(c,"Use the original profile",true);return;}
@@ -49,7 +53,7 @@ final class LoviSync {
   WORK.execute(()->{try{
    JSONObject r=request("login",LoviData.obj("actor",profile,"code",code,"native",true),"");
    String token=r.optString("token");if(!r.optString("actor").equals(profile)||!token.matches("[A-Za-z0-9_-]{43}"))throw new IOException("Invalid session");
-   LoviData.link(c,profile,encrypt(token));schedule(c);sync(c);
+   LoviData.link(c,profile,encrypt(token));if(!r.optBoolean("temporary"))try{saveAccessCode(c,profile,code);}catch(Exception ignored){}schedule(c);sync(c);
   }catch(Unauthorized e){LoviData.status(c,"Incorrect profile or access code",true);}catch(IllegalArgumentException e){LoviData.status(c,e.getMessage(),true);}catch(Exception e){LoviData.status(c,"Could not connect. Try again.",true);}finally{refresh(c);}});
  }
  static void kick(Context context){Context c=context.getApplicationContext();if(!queued.compareAndSet(false,true))return;WORK.execute(()->{try{sync(c);}finally{queued.set(false);}});}
