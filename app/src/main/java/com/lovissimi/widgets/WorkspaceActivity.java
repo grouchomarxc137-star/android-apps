@@ -20,7 +20,7 @@ public class WorkspaceActivity extends Activity {
  static final String ORIGIN="https://lovi.local";
  static final Map<String,String> ASSETS=new HashMap<>();
  static {ASSETS.put("/","text/html");ASSETS.put("/index.html","text/html");ASSETS.put("/app.mjs","text/javascript");ASSETS.put("/gestures.mjs","text/javascript");ASSETS.put("/appearance.mjs","text/javascript");ASSETS.put("/model.mjs","text/javascript");ASSETS.put("/style.css","text/css");ASSETS.put("/icon.svg","image/svg+xml");ASSETS.put("/manifest.webmanifest","application/manifest+json");}
- String quickList="",quickItem="",quickAction="";boolean quick;
+ String quickList="",quickItem="",quickAction="";boolean quick;int navDp=0;FrameLayout root;
  WebView web;Handler handler=new Handler(Looper.getMainLooper());boolean foreground;
  final Runnable poll=new Runnable(){public void run(){if(!foreground)return;LoviSync.kick(WorkspaceActivity.this);handler.postDelayed(this,8000);}};
  @Override public void onCreate(Bundle b){
@@ -31,19 +31,25 @@ public class WorkspaceActivity extends Activity {
    String local=cls==null?null:Lists.forProvider(this,widgetId,cls);JSONObject list=local==null?null:LoviData.list(this,local);
    if(list==null||!local.equals(intent.getStringExtra("list"))){finish();return;}
    quickList=list.optString("id");quickItem=intent.getStringExtra("itemId");quickAction=intent.getStringExtra("rowAction");
-   if("complete".equals(quickAction)){
-    if(LoviData.validId(quickItem,"i"))try{Store.removeId(this,local,quickItem,"");Groceries.refresh(this);}catch(Exception e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_SHORT).show();}
+   if("complete".equals(quickAction)||"undo".equals(quickAction)){
+    if(LoviData.validId(quickItem,"i"))try{WidgetUndo.toggle(this,local,quickItem,"undo".equals(quickAction));getWindow().getDecorView().performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);}catch(Exception e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_SHORT).show();}
     finish();overridePendingTransition(0,0);return;
    }
    if(!"reorder".equals(quickAction)&&!"add".equals(quickAction)&&(!"edit".equals(quickAction)||!LoviData.validId(quickItem,"i")||LoviData.find(LoviData.array(list,"items"),quickItem)==null)){finish();return;}
-   getWindow().setStatusBarColor(0x00000000);getWindow().setNavigationBarColor(0x00000000);
-  }else{getWindow().setStatusBarColor(0xff151716);getWindow().setNavigationBarColor(0xff151716);}
-  FrameLayout root=new FrameLayout(this);root.setBackgroundColor(quick?0x00000000:0xff151716);
-  root.setOnApplyWindowInsetsListener((v,i)->{if(Build.VERSION.SDK_INT>=30){android.graphics.Insets in=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(in.left,in.top,in.right,in.bottom);}else v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());return i;});
-  web=new WebView(this);web.setBackgroundColor(quick?0x00000000:0xff151716);web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+  }
+  if(Build.VERSION.SDK_INT>=30)getWindow().setDecorFitsSystemWindows(false);
+  LoviTheme.bars(this,true);root=new FrameLayout(this);root.setBackgroundColor(quick?0x00000000:LoviTheme.base(this));
+  root.setOnApplyWindowInsetsListener((v,i)->{
+   if(Build.VERSION.SDK_INT>=30){android.graphics.Insets in=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());android.graphics.Insets ime=i.getInsets(WindowInsets.Type.ime());
+    int bottom=i.isVisible(WindowInsets.Type.ime())?ime.bottom:0;int nav=Math.round(in.bottom/getResources().getDisplayMetrics().density);navDp=bottom>0?0:nav;v.setPadding(in.left,in.top,in.right,bottom);pushInsets();
+   }else{navDp=0;v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());}
+   return i;
+  });
+  web=new WebView(this);web.setBackgroundColor(quick?0x00000000:LoviTheme.base(this));web.setOverScrollMode(View.OVER_SCROLL_NEVER);
   WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setAllowFileAccessFromFileURLs(false);s.setAllowUniversalAccessFromFileURLs(false);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);s.setSupportMultipleWindows(false);s.setJavaScriptCanOpenWindowsAutomatically(false);
   web.addJavascriptInterface(new Bridge(),"LoviNative");
   web.setWebViewClient(new WebViewClient(){
+   @Override public void onPageFinished(WebView w,String url){pushInsets();}
    @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return !allowed(r.getUrl());}
    @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){
     Uri u=r.getUrl();String path=u.getPath();if(!allowed(u)||!"GET".equals(r.getMethod()))return blocked();
@@ -53,6 +59,7 @@ public class WorkspaceActivity extends Activity {
   web.setWebChromeClient(new WebChromeClient());root.addView(web,new FrameLayout.LayoutParams(-1,-1));setContentView(root);root.requestApplyInsets();
   web.loadUrl(ORIGIN+"/");LoviSync.schedule(this);LoviReminders.plan(this);
  }
+ void pushInsets(){if(web!=null)web.evaluateJavascript("document.documentElement.style.setProperty('--lovi-bottom','"+navDp+"px')",null);}
  static boolean allowed(Uri u){return "https".equals(u.getScheme())&&"lovi.local".equals(u.getHost())&&u.getPort()==-1&&u.getQuery()==null&&ASSETS.containsKey(u.getPath());}
  static WebResourceResponse blocked(){return new WebResourceResponse("text/plain","UTF-8",403,"Blocked",Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));}
  @Override protected void onResume(){super.onResume();if(web==null)return;foreground=true;handler.removeCallbacks(poll);handler.post(poll);LoviReminders.plan(this);if(web!=null)web.evaluateJavascript("window.loviRefresh?.()",null);}
@@ -77,6 +84,10 @@ public class WorkspaceActivity extends Activity {
     PendingIntent pi=PendingIntent.getBroadcast(WorkspaceActivity.this,cloud.hashCode(),callback,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_MUTABLE);
     if(!m.requestPinAppWidget(new ComponentName(WorkspaceActivity.this,CustomList.class),null,pi))Toast.makeText(WorkspaceActivity.this,"Use your home screen's Choose any list widget",Toast.LENGTH_LONG).show();
    }catch(Exception e){Toast.makeText(WorkspaceActivity.this,"Could not add widget. Use home screen widget picker.",Toast.LENGTH_LONG).show();}});}
+  @JavascriptInterface public void themeChanged(String theme){runOnUiThread(()->{LoviTheme.set(WorkspaceActivity.this,"light".equals(theme));LoviTheme.bars(WorkspaceActivity.this,true);if(root!=null&&!quick)root.setBackgroundColor(LoviTheme.base(WorkspaceActivity.this));if(web!=null&&!quick)web.setBackgroundColor(LoviTheme.base(WorkspaceActivity.this));});}
+  @JavascriptInterface public void profileAccess(){if(!quick)runOnUiThread(()->startActivity(new Intent(WorkspaceActivity.this,AccessActivity.class)));}
+  @JavascriptInterface public void copyWeb(){runOnUiThread(()->{getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Lovi website",LoviSync.ORIGIN+"/"));Toast.makeText(WorkspaceActivity.this,"Website copied",Toast.LENGTH_SHORT).show();});}
+  @JavascriptInterface public void openWeb(){runOnUiThread(()->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(LoviSync.ORIGIN+"/")));}catch(Exception e){Toast.makeText(WorkspaceActivity.this,"No browser available",Toast.LENGTH_SHORT).show();}});}
   @JavascriptInterface public void openSettings(){runOnUiThread(()->startActivity(new Intent(WorkspaceActivity.this,UpdateActivity.class)));}
   @JavascriptInterface public void updates(){openSettings();}
   @JavascriptInterface public String version(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception e){return "";}}

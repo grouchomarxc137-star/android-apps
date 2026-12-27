@@ -180,6 +180,17 @@ final class LoviData {
   JSONArray items=array(l,"items");
   if(kind.equals("item.add")){if(find(items,itemId)!=null)return;if(items.length()>=500)throw new IllegalArgumentException("List is full");JSONObject data=copy(d);put(data,"id",itemId);items.put(item(data,l,actor,0));return;}
   if(kind.equals("item.reorder")){JSONArray ids=array(d,"ids");ArrayList<JSONObject> all=objects(items),ordered=new ArrayList<>();Set<String> used=new HashSet<>();for(int n=0;n<ids.length();n++){String id=ids.optString(n);JSONObject i=find(items,id);if(i!=null&&i.optLong("completedAt")==0&&used.add(id))ordered.add(i);}for(JSONObject i:all)if(i.optLong("completedAt")==0&&used.add(i.optString("id")))ordered.add(i);for(JSONObject i:all)if(i.optLong("completedAt")>0)ordered.add(i);put(l,"items",arrayOf(ordered));return;}
+  if(kind.equals("item.move")){
+   String targetId=d.optString("targetId");if(!validId(targetId,"custom")||targetId.equals(listId))throw new IllegalArgumentException("Choose another list");
+   JSONObject target=find(lists,targetId);if(target==null||!access(target,actor))throw new IllegalArgumentException("Destination list unavailable");
+   JSONArray destination=array(target,"items");JSONObject moving=find(items,itemId);
+   if(moving==null){if(find(destination,itemId)!=null)return;throw new IllegalArgumentException("Item is no longer available");}
+   if(moving.optLong("completedAt")>0)throw new IllegalArgumentException("Restore before moving");
+   if(destination.length()>=500||find(destination,itemId)!=null)throw new IllegalArgumentException("Destination is full or already contains this item");
+   JSONObject next=copy(moving);put(next,"assignee","");next.remove("generatedFrom");
+   if(!target.optBoolean("shared"))for(JSONObject r:objects(array(next,"reminders")))put(r,"to",actor);
+   ArrayList<JSONObject> source=objects(items);source.remove(moving);put(l,"items",arrayOf(source));destination.put(next);return;
+  }
   JSONObject i=find(items,itemId);
   if(i==null){if(kind.equals("item.delete")||kind.equals("item.complete"))return;throw new IllegalArgumentException("Item is no longer available");}
   if(kind.equals("item.patch")){if(i.optLong("completedAt")>0)throw new IllegalArgumentException("Restore before editing");meta(i,d,l,actor);i.remove("generatedFrom");return;}

@@ -1,1 +1,1 @@
-{"name":"lovi-lists","private":true,"type":"module","version":"2.1.0","engines":{"node":">=24 <26"},"scripts":{"start":"node server.mjs","test":"node --test tests/*.test.mjs"}}
+{"name":"lovi-lists","private":true,"type":"module","version":"2.2.0","engines":{"node":">=24 <26"},"scripts":{"start":"node server.mjs","test":"node --test tests/*.test.mjs"}}

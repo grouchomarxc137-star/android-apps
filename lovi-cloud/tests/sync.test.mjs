@@ -32,3 +32,17 @@ test('HTTP sync refuses unauthenticated access, isolates profiles and deduplicat
  const [,unchanged]=await call('sync',{ops:[],version:remote.version},b.token);assert.equal(unchanged.lists,undefined);
  const denied={id:uuid('o'),kind:'list.delete',listId};assert.equal((await call('sync',{ops:[denied]},b.token))[1].errors.length,1);
 });
+test('move an active item atomically and protect private lists',()=>{
+ const lists=[],a='principessa',b='principe',source=uuid('custom'),dest=uuid('custom'),other=uuid('custom'),item=uuid('i');
+ const op=(listId,kind,itemId='',data={})=>({id:uuid('o'),kind,listId,itemId,data,at:Date.now()});
+ apply(lists,op(source,'list.create','',{name:'Shared'}),a);
+ apply(lists,op(dest,'list.create','',{name:'Private'}),a);
+ apply(lists,op(other,'list.create','',{name:'Partner'}),b);
+ apply(lists,op(source,'list.patch','',{shared:true}),a);
+ apply(lists,op(source,'item.add',item,{text:'Task',important:true,repeat:'weekly',reminders:[{id:uuid('i'),at:Date.now()+DAY,to:'both'}]}),a);
+ assert.throws(()=>apply(lists,op(source,'item.move',item,{targetId:dest}),b),/Destination/);
+ assert.throws(()=>apply(lists,op(source,'item.move',item,{targetId:other}),a),/Destination/);
+ const move=op(source,'item.move',item,{targetId:dest});
+ apply(lists,move,a);assert.equal(lists[0].items.length,0);assert.equal(lists[1].items[0].id,item);assert.equal(lists[1].items[0].repeat,'weekly');assert.equal(lists[1].items[0].reminders[0].to,a);
+ assert.equal(apply(lists,move,a),false);
+});

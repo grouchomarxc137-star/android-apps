@@ -77,6 +77,18 @@ export function apply(lists,op,actor,now=Date.now()){
   const used=new Set(order.map(i=>i.id));
   l.items=[...order,...active.filter(i=>!used.has(i.id)),...l.items.filter(i=>i.completedAt)];return true;
  }
+ if(op.kind==='item.move'){
+  if(!validId(d.targetId,'custom')||d.targetId===l.id)fail('Choose another list');
+  const target=lists.find(x=>x.id===d.targetId);
+  if(!target||!canRead(target,actor))fail('Destination list unavailable');
+  const item=l.items.find(x=>x.id===op.itemId);
+  if(!item){if(target.items.some(x=>x.id===op.itemId))return false;fail('Item is no longer available')}
+  if(item.completedAt)fail('Restore the item before moving');
+  if(target.items.length>=500||target.items.some(x=>x.id===item.id))fail('Destination is full or already contains this item');
+  const next=structuredClone(item);next.assignee='';delete next.generatedFrom;
+  if(!target.shared)next.reminders=next.reminders.map(r=>({...r,to:actor}));
+  l.items=l.items.filter(x=>x.id!==item.id);target.items.push(next);return true;
+ }
  const i=l.items.find(x=>x.id===op.itemId);
  if(!i){if(op.kind==='item.delete'||op.kind==='item.complete')return false;fail('Item is no longer available')}
  if(op.kind==='item.patch'){

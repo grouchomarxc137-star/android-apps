@@ -8,7 +8,7 @@ final class WidgetAppearance{
  }
  static JSONObject get(Context c,String cloud){
   String id=local(c,cloud);SharedPreferences p=Style.prefs(c,id);
-  return LoviData.obj("name",Style.name(c,id),"widget_title",p.getString("widget_title",""),"header",p.getString("header",Style.header(id)),"background",p.getString("background","#1C1C1E"),"foreground",p.getString("foreground",Style.foreground(id)),"text",p.getString("text","#E0E0DC"),"radius",Style.radius(c,id),"font",Style.font(c,id),"title_font",Style.titleFont(c,id),"count_font",Style.countFont(c,id),"symbol",Style.symbol(c,id),"count",Style.flag(c,id,"count"),"accent",Style.flag(c,id,"accent"),"lovi_layout",Style.loviLayout(c,id));
+  return LoviData.obj("shared",LoviData.list(c,id).optBoolean("shared"),"name",Style.name(c,id),"widget_title",p.getString("widget_title",""),"header",p.getString("header",Style.header(id)),"background",p.getString("background","#1C1C1E"),"foreground",p.getString("foreground",Style.foreground(id)),"text",p.getString("text","#E0E0DC"),"radius",Style.radius(c,id),"font",Style.font(c,id),"title_font",Style.titleFont(c,id),"count_font",Style.countFont(c,id),"symbol",Style.symbol(c,id),"count",Style.flag(c,id,"count"),"accent",Style.flag(c,id,"accent"),"lovi_layout",Style.loviLayout(c,id));
  }
  static JSONObject change(Context c,String cloud,String raw)throws Exception{
   String id=local(c,cloud);JSONObject data=new JSONObject(raw);SharedPreferences p=Style.prefs(c,id);SharedPreferences.Editor ed=p.edit();

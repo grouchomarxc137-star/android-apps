@@ -2,7 +2,10 @@
  <TextView android:id="@+id/item_check" android:layout_width="28dp" android:layout_height="wrap_content" android:minHeight="34dp" android:gravity="center" android:text="○" android:textSize="17sp" android:includeFontPadding="false" android:contentDescription="Complete item"/>
  <LinearLayout android:id="@+id/item_body" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingTop="5dp" android:paddingBottom="5dp" android:paddingEnd="3dp">
   <TextView android:id="@+id/item" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#E0E0DC" android:textSize="13sp" android:maxLines="2" android:ellipsize="end" android:includeFontPadding="false"/>
-  <TextView android:id="@+id/item_due" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#A0AAA5" android:textSize="10sp" android:includeFontPadding="false" android:paddingTop="3dp" android:maxLines="1" android:ellipsize="end" android:visibility="gone"/>
+  <LinearLayout android:id="@+id/item_meta" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingTop="3dp" android:visibility="gone">
+   <ImageView android:id="@+id/item_repeat" android:layout_width="12dp" android:layout_height="12dp" android:layout_marginEnd="4dp" android:src="@drawable/widget_repeat" android:visibility="gone" android:contentDescription="Repeating item"/>
+   <TextView android:id="@+id/item_due" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:textColor="#A0AAA5" android:textSize="10sp" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"/>
+  </LinearLayout>
  </LinearLayout>
  <TextView android:id="@+id/item_star" android:layout_width="19dp" android:layout_height="wrap_content" android:gravity="center" android:text="★" android:textColor="#E5BF7C" android:textSize="15sp" android:includeFontPadding="false" android:visibility="gone" android:contentDescription="Important"/>
 </LinearLayout>
