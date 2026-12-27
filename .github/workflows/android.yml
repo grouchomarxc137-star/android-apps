@@ -4,10 +4,12 @@ on:
     branches: [main]
     paths:
       - 'app/**'
+      - 'lovi-cloud/**'
       - '.github/workflows/android.yml'
   pull_request:
     paths:
       - 'app/**'
+      - 'lovi-cloud/**'
       - '.github/workflows/android.yml'
   workflow_dispatch:
 permissions:
@@ -27,6 +29,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test shared lists and access control
+        run: node --test lovi-cloud/tests/*.test.mjs
       - name: Test shared widget alignment
         run: |
           mkdir -p "$RUNNER_TEMP/widget-layout-tests"

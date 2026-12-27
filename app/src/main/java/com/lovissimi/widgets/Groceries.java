@@ -39,5 +39,5 @@ public class Groceries extends AppWidgetProvider {
  @Override public void onAppWidgetOptionsChanged(Context c,AppWidgetManager m,int id,android.os.Bundle options){render(c,m,id,getClass());}
  @Override public void onUpdate(Context c,AppWidgetManager m,int[] ids){for(int id:ids)render(c,m,id,getClass());}
  @Override public void onDeleted(Context c,int[] ids){for(int id:ids)Lists.unbind(c,id);super.onDeleted(c,ids);}
- @Override public void onReceive(Context c,Intent i){super.onReceive(c,i);if(Intent.ACTION_MY_PACKAGE_REPLACED.equals(i.getAction())){refresh(c);return;}if("com.lovissimi.REMOVE".equals(i.getAction())){String s=i.getStringExtra("item");if(s!=null){String list=Lists.forProvider(c,i.getIntExtra("widgetId",-1),getClass());if(Lists.valid(c,list)&&list.equals(i.getStringExtra("list"))){Store.remove(c,list,s);refresh(c);}}}}
+ @Override public void onReceive(Context c,Intent i){super.onReceive(c,i);if(Intent.ACTION_MY_PACKAGE_REPLACED.equals(i.getAction())){LoviSync.changed(c);return;}if("com.lovissimi.REMOVE".equals(i.getAction())){String s=i.getStringExtra("item");if(s!=null){String list=Lists.forProvider(c,i.getIntExtra("widgetId",-1),getClass());if(Lists.valid(c,list)&&list.equals(i.getStringExtra("list"))){Store.removeId(c,list,i.getStringExtra("itemId"),s);refresh(c);}}}}
 }
