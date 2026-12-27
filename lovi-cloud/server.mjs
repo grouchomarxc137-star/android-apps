@@ -29,7 +29,7 @@ function clean(){
 clean();setInterval(()=>{try{clean()}catch{console.error('Cleanup failed')}},60000).unref();
 const files={
  '/':['index.html','text/html; charset=utf-8'], '/index.html':['index.html','text/html; charset=utf-8'],
- '/app.mjs':['app.mjs','text/javascript; charset=utf-8'], '/model.mjs':['model.mjs','text/javascript; charset=utf-8'],
+ '/gestures.mjs':['gestures.mjs','text/javascript; charset=utf-8'], '/appearance.mjs':['appearance.mjs','text/javascript; charset=utf-8'], '/app.mjs':['app.mjs','text/javascript; charset=utf-8'], '/model.mjs':['model.mjs','text/javascript; charset=utf-8'],
  '/style.css':['style.css','text/css; charset=utf-8'], '/manifest.webmanifest':['manifest.webmanifest','application/manifest+json'],
  '/icon.svg':['icon.svg','image/svg+xml'], '/sw.js':['sw.js','text/javascript; charset=utf-8']
 };
@@ -60,7 +60,7 @@ const server=http.createServer(async(req,res)=>{
  res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
  try{
   const path=new URL(req.url,'http://localhost').pathname;
-  if(req.method==='GET'&&path==='/health')return json(res,200,{ok:true,version:'2.0.0'});
+  if(req.method==='GET'&&path==='/health')return json(res,200,{ok:true,version:'2.1.0'});
   if(req.method==='GET'&&assets.has(path)){const a=assets.get(path);res.writeHead(200,{'Content-Type':a.type,'Cache-Control':'no-cache','Content-Length':a.body.length});return res.end(a.body)}
   if(req.method!=='POST'||!path.startsWith('/api/'))return json(res,404,{ok:false,error:'Not found'});
   if(!originAllowed(req))return json(res,403,{ok:false,error:'Invalid origin'});

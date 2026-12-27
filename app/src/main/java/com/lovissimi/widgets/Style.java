@@ -12,6 +12,7 @@ final class Style {
  static int countColor(int foreground){return (foreground&0x00ffffff)|0x80000000;}
  static String symbol(Context c,String list){return prefs(c,list).getString("symbol","○");}
  static String name(Context c,String list){return LoviData.name(c,list,prefs(c,list).getString("name",list.equals("todo")?"To do":list.equals("groceries")?"Groceries":"My list"));}
+ static String widgetName(Context c,String list){String local=prefs(c,list).getString("widget_title","").trim();return local.isEmpty()?name(c,list):local;}
  static boolean loviLayout(Context c,String widget){return prefs(c,widget).getBoolean("lovi_layout",WidgetGeometry.defaultLovi(widget));}
  static void setLoviLayout(Context c,String widget,boolean lovi){prefs(c,widget).edit().putBoolean("lovi_layout",lovi).apply();}
  static boolean flag(Context c,String list,String key){return prefs(c,list).getBoolean(key,true);}

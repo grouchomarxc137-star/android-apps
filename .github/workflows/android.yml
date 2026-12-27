@@ -34,6 +34,14 @@ jobs:
           node-version: '24'
       - name: Test shared lists and access control
         run: node --test lovi-cloud/tests/*.test.mjs
+      - name: Test gestures and widget editor in Chrome
+        run: |
+          npm install --prefix "$RUNNER_TEMP/lovi-ui" --no-audit --no-fund playwright-core@1.51.1
+          export LOVI_PLAYWRIGHT="$RUNNER_TEMP/lovi-ui/node_modules/playwright-core"
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium)"
+          test -n "$CHROME_PATH"
+          cd lovi-cloud
+          node tests/ui.cjs
       - name: Test shared widget alignment
         run: |
           mkdir -p "$RUNNER_TEMP/widget-layout-tests"
