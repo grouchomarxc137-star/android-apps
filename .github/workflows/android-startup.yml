@@ -1,0 +1,29 @@
+name: Lovi Android startup smoke test
+on:
+  push:
+    branches: [lovi-startup-fix]
+  pull_request:
+    paths:
+      - 'app/**'
+      - 'lovi-cloud/public/**'
+      - 'tests/android-startup.sh'
+      - '.github/workflows/android-startup.yml'
+permissions:
+  contents: read
+jobs:
+  startup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: gradle :app:assembleDebug
+      - name: Cold-start on Android 15 and relaunch after replacement
+        timeout-minutes: 12
+        run: bash tests/android-startup.sh

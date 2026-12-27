@@ -1,7 +1,8 @@
 package com.lovissimi.widgets;
 import android.app.*;import android.appwidget.*;import android.content.*;import android.net.Uri;import android.widget.*;import android.view.View;
 public class Groceries extends AppWidgetProvider {
- static void refresh(Context c){AppWidgetManager m=AppWidgetManager.getInstance(c);for(Class<?> cls:new Class<?>[]{Groceries.class,Todo.class,CustomList.class}){int[] ids=m.getAppWidgetIds(new ComponentName(c,cls));for(int id:ids)render(c,m,id,cls);m.notifyAppWidgetViewDataChanged(ids,R.id.list);}}
+ static void refresh(Context c){AppWidgetManager m=AppWidgetManager.getInstance(c);for(Class<?> cls:new Class<?>[]{Groceries.class,Todo.class,CustomList.class}){int[] ids=m.getAppWidgetIds(new ComponentName(c,cls));for(int id:ids)safeRender(c,m,id,cls);try{m.notifyAppWidgetViewDataChanged(ids,R.id.list);}catch(RuntimeException e){android.util.Log.w("LoviStartup","widget data refresh deferred");}}}
+ static void safeRender(Context c,AppWidgetManager m,int id,Class<?> cls){try{render(c,m,id,cls);}catch(RuntimeException e){android.util.Log.w("LoviStartup","widget render deferred: "+e.getClass().getSimpleName());}}
  static void render(Context c,AppWidgetManager m,int id,Class<?> cls){
   String list=Lists.forProvider(c,id,cls);if(!Lists.valid(c,list)){renderDeleted(c,m,id,cls);return;}
   boolean lovi=Style.loviLayout(c,list);
@@ -36,8 +37,8 @@ public class Groceries extends AppWidgetProvider {
   PendingIntent open=PendingIntent.getActivity(c,id+100000,target,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
   v.setOnClickPendingIntent(R.id.add,open);v.setOnClickPendingIntent(R.id.empty,open);m.updateAppWidget(id,v);
  }
- @Override public void onAppWidgetOptionsChanged(Context c,AppWidgetManager m,int id,android.os.Bundle options){render(c,m,id,getClass());}
- @Override public void onUpdate(Context c,AppWidgetManager m,int[] ids){for(int id:ids)render(c,m,id,getClass());}
+ @Override public void onAppWidgetOptionsChanged(Context c,AppWidgetManager m,int id,android.os.Bundle options){safeRender(c,m,id,getClass());}
+ @Override public void onUpdate(Context c,AppWidgetManager m,int[] ids){for(int id:ids)safeRender(c,m,id,getClass());}
  @Override public void onDeleted(Context c,int[] ids){for(int id:ids)Lists.unbind(c,id);super.onDeleted(c,ids);}
- @Override public void onReceive(Context c,Intent i){super.onReceive(c,i);if(Intent.ACTION_MY_PACKAGE_REPLACED.equals(i.getAction())){LoviSync.changed(c);return;}if("com.lovissimi.REMOVE".equals(i.getAction())){String s=i.getStringExtra("item");if(s!=null){String list=Lists.forProvider(c,i.getIntExtra("widgetId",-1),getClass());if(Lists.valid(c,list)&&list.equals(i.getStringExtra("list"))){Store.removeId(c,list,i.getStringExtra("itemId"),s);refresh(c);}}}}
+ @Override public void onReceive(Context c,Intent i){super.onReceive(c,i);if(Intent.ACTION_MY_PACKAGE_REPLACED.equals(i.getAction())){try{LoviSync.changed(c);}catch(RuntimeException e){android.util.Log.w("LoviStartup","post-update widget refresh deferred");}return;}if("com.lovissimi.REMOVE".equals(i.getAction())){String s=i.getStringExtra("item");if(s!=null){String list=Lists.forProvider(c,i.getIntExtra("widgetId",-1),getClass());if(Lists.valid(c,list)&&list.equals(i.getStringExtra("list"))){Store.removeId(c,list,i.getStringExtra("itemId"),s);refresh(c);}}}}
 }

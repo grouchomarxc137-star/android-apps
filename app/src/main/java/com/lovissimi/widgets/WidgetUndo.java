@@ -18,7 +18,7 @@ final class WidgetUndo {
   Context c=context.getApplicationContext();if(wake!=null)HANDLER.removeCallbacks(wake);
   long next=Long.MAX_VALUE;for(Object value:prefs(c).getAll().values())if(value instanceof Long)next=Math.min(next,(Long)value);
   AlarmManager am=c.getSystemService(AlarmManager.class);
-  if(next==Long.MAX_VALUE){wake=null;if(am!=null)am.cancel(alarm(c));return;}
+  if(next==Long.MAX_VALUE){wake=null;if(am!=null)try{am.cancel(alarm(c));}catch(RuntimeException ignored){}return;}
   long delay=Math.max(30,next-System.currentTimeMillis());
   wake=()->finishDue(c);HANDLER.postDelayed(wake,delay);
   // Best-effort durable fallback if Android kills the process before the handler fires.

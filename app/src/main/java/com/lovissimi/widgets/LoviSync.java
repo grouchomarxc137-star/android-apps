@@ -82,9 +82,9 @@ final class LoviSync {
     changed=LoviData.accept(c,result)||changed;
     if(LoviData.snapshot(c).optInt("pending")==0||result.optJSONArray("acked")==null||result.optJSONArray("acked").length()==0)break;
    }
-  }catch(Unauthorized e){LoviData.status(c,"Sign in again",true);}catch(Exception e){LoviData.status(c,"Offline · changes saved",false);}finally{if(changed)refresh(c);else LoviReminders.plan(c);}
+  }catch(Unauthorized e){LoviData.status(c,"Sign in again",true);}catch(Exception e){try{LoviData.status(c,"Offline · changes saved",false);}catch(RuntimeException storeError){android.util.Log.w("LoviStartup","local state unavailable");}}finally{if(changed)refresh(c);else try{LoviReminders.plan(c);}catch(RuntimeException e){android.util.Log.w("LoviStartup","reminder maintenance deferred");}}
  }
- static void changed(Context c){refresh(c.getApplicationContext());schedule(c);kick(c);}
+ static void changed(Context c){refresh(c.getApplicationContext());try{schedule(c);}catch(RuntimeException e){android.util.Log.w("LoviStartup","sync scheduling deferred");}kick(c);}
  static void refresh(Context c){try{Groceries.refresh(c);}catch(Exception ignored){}try{LoviReminders.plan(c);}catch(Exception ignored){}}
  static void schedule(Context c){
   JobScheduler scheduler=c.getSystemService(JobScheduler.class);if(scheduler==null)return;
