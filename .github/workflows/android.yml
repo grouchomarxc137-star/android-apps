@@ -27,6 +27,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Test shared widget alignment
+        run: |
+          mkdir -p "$RUNNER_TEMP/widget-layout-tests"
+          javac -d "$RUNNER_TEMP/widget-layout-tests" app/src/main/java/com/lovissimi/widgets/WidgetGeometry.java tests/WidgetGeometryTest.java
+          java -cp "$RUNNER_TEMP/widget-layout-tests" com.lovissimi.widgets.WidgetGeometryTest
       - run: gradle :app:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
