@@ -31,8 +31,8 @@ public class WorkspaceActivity extends Activity {
    String local=cls==null?null:Lists.forProvider(this,widgetId,cls);JSONObject list=local==null?null:LoviData.list(this,local);
    if(list==null||!local.equals(intent.getStringExtra("list"))){finish();return;}
    quickList=list.optString("id");quickItem=intent.getStringExtra("itemId");quickAction=intent.getStringExtra("rowAction");
-   if("complete".equals(quickAction)){
-    if(LoviData.validId(quickItem,"i"))try{Store.removeId(this,local,quickItem,"");Groceries.refresh(this);}catch(Exception e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_SHORT).show();}
+   if("complete".equals(quickAction)||"undo".equals(quickAction)){
+    if(LoviData.validId(quickItem,"i"))try{WidgetPending.toggle(this,local,quickItem,"undo".equals(quickAction));getWindow().getDecorView().performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);}catch(Exception e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_SHORT).show();}
     finish();overridePendingTransition(0,0);return;
    }
    if(!"reorder".equals(quickAction)&&!"add".equals(quickAction)&&(!"edit".equals(quickAction)||!LoviData.validId(quickItem,"i")||LoviData.find(LoviData.array(list,"items"),quickItem)==null)){finish();return;}
