@@ -9,7 +9,6 @@ import java.util.*;
 final class LoviData {
  static final long DAY=86400000L;
  private static JSONObject cached;
- static volatile long revision;
  static String id(String prefix){return prefix+"_"+UUID.randomUUID().toString().replace("-","");}
  static JSONObject obj(Object... pairs){JSONObject j=new JSONObject();try{for(int i=0;i<pairs.length;i+=2)j.put((String)pairs[i],pairs[i+1]);return j;}catch(JSONException e){throw new IllegalArgumentException(e);}}
  static JSONObject copy(JSONObject j){try{return new JSONObject(j.toString());}catch(Exception e){throw new IllegalStateException(e);}}
@@ -29,7 +28,7 @@ final class LoviData {
  }
  static synchronized void commit(Context c,JSONObject r){
   if(!prefs(c).edit().putString("workspace",r.toString()).commit())throw new IllegalStateException("Could not save your lists on this phone");
-  cached=r;revision++;
+  cached=r;
  }
  static JSONObject legacyItem(String text,long done){
   return obj("id",id("i"),"text",text,"important",false,"dueAt",0,"reminders",new JSONArray(),"assignee","","repeat","none","completedAt",done);

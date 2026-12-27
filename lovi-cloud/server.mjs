@@ -61,7 +61,7 @@ const server=http.createServer(async(req,res)=>{
  res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
  try{
   const path=new URL(req.url,'http://localhost').pathname;
-  if(req.method==='GET'&&path==='/health')return json(res,200,{ok:true,version:'2.2.2'});
+  if(req.method==='GET'&&path==='/health')return json(res,200,{ok:true,version:'2.2.3'});
   if(req.method==='GET'&&assets.has(path)){const a=assets.get(path);res.writeHead(200,{'Content-Type':a.type,'Cache-Control':'no-cache','Content-Length':a.body.length});return res.end(a.body)}
   if(req.method!=='POST'||!path.startsWith('/api/'))return json(res,404,{ok:false,error:'Not found'});
   if(!originAllowed(req))return json(res,403,{ok:false,error:'Invalid origin'});
