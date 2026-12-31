@@ -19,5 +19,5 @@ fi
 "$BUILD_TOOLS/d8" --min-api 26 --lib "$ANDROID_JAR" --output build/dex $(find build/classes -name '*.class')
 (cd build/dex && zip -q -j ../base.apk classes.dex)
 "$BUILD_TOOLS/zipalign" -f -p 4 build/base.apk build/aligned.apk
-"$BUILD_TOOLS/apksigner" sign --ks "$SIGNING_KEY" --ks-key-alias kitchen --ks-pass env:KEYSTORE_PASS --out release/Lovi-Kitchen-1.0.0.apk build/aligned.apk
-"$BUILD_TOOLS/apksigner" verify --verbose --print-certs release/Lovi-Kitchen-1.0.0.apk
+"$BUILD_TOOLS/apksigner" sign --ks "$SIGNING_KEY" --ks-key-alias kitchen --ks-pass env:KEYSTORE_PASS --out release/Lovi-Kitchen-1.0.1.apk build/aligned.apk
+"$BUILD_TOOLS/apksigner" verify --verbose --print-certs release/Lovi-Kitchen-1.0.1.apk

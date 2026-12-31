@@ -1,7 +1,7 @@
 {
-  "versionCode": 100,
-  "versionName": "1.0.0",
-  "url": "https://raw.githubusercontent.com/grouchomarxc137-star/android-apps/main/lovi-kitchen/release/Lovi-Kitchen-1.0.0.apk",
-  "sha256": "cfb85df875b590f3c50f1f37f78930a518bbaba79b3f8ba33a348f7b053fe106",
-  "notes": "First release of Lovi Kitchen: shared cookbook, cooking mode, planner, pantry, timers, recipe imports, local OCR and Lovi Widgets integration."
+  "versionCode": 101,
+  "versionName": "1.0.1",
+  "url": "https://raw.githubusercontent.com/grouchomarxc137-star/android-apps/main/lovi-kitchen/release/Lovi-Kitchen-1.0.1.apk",
+  "sha256": "78da646f5f408992b654cfbbc067fbc556d9c854d9d9559186054ed6b52285ec",
+  "notes": "Simpler cookbook, fixed honey-gold and soft mandarin palette, 35px corners, improved light/dark mode, direct recipe photo editing, ChatGPT shortcut, improved shake detection and navigation history."
 }
