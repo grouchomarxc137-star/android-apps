@@ -1,0 +1,48 @@
+name: Offline Android shell build kit
+on:
+  push:
+    branches: ['build/offline-android-shell-20261231']
+    paths: ['offline-build-shell/**','.github/workflows/offline-android-shell.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile generic offline shell
+        shell: bash
+        run: |
+          set -euxo pipefail
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          BT=$(find "$SDK/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          PLATFORM=$(find "$SDK/platforms" -mindepth 1 -maxdepth 1 -type d -name 'android-*' | sort -V | tail -1)/android.jar
+          test -f "$PLATFORM"; test -x "$BT/aapt2"
+          cd offline-build-shell
+          mkdir -p res/drawable-nodpi out/classes out/dex out/artifact
+          python3 - <<'PY'
+          import struct,zlib,pathlib
+          w=h=32
+          def chunk(k,d):return struct.pack('>I',len(d))+k+d+struct.pack('>I',zlib.crc32(k+d)&0xffffffff)
+          raw=b''.join(b'\0'+bytes([251,241,222,255])*w for _ in range(h))
+          pathlib.Path('res/drawable-nodpi/icon.png').write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',w,h,8,6,0,0,0))+chunk(b'IDAT',zlib.compress(raw))+chunk(b'IEND',b''))
+          PY
+          "$BT/aapt2" compile --dir res -o out/compiled.zip
+          "$BT/aapt2" link -I "$PLATFORM" --manifest AndroidManifest.xml -o out/unsigned.apk out/compiled.zip
+          javac -source 8 -target 8 -classpath "$PLATFORM" -d out/classes $(find src -name '*.java')
+          "$BT/d8" --lib "$PLATFORM" --min-api 26 --output out/dex $(find out/classes -name '*.class')
+          (cd out/dex && zip -q -0 ../unsigned.apk classes.dex)
+          cp out/unsigned.apk out/artifact/shell-unsigned.apk
+          cp "$BT/lib/apksigner.jar" out/artifact/apksigner.jar
+          cp "$BT/zipalign" "$BT/aapt2" out/artifact/
+          if [ -d "$BT/lib64" ]; then cp -r "$BT/lib64" out/artifact/; fi
+          "$BT/aapt2" dump badging out/unsigned.apk
+          sha256sum out/artifact/shell-unsigned.apk out/artifact/apksigner.jar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: offline-android-shell-kit
+          path: offline-build-shell/out/artifact/
+          if-no-files-found: error
+          retention-days: 1
