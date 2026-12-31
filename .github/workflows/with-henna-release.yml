@@ -1,0 +1,48 @@
+name: Publish With Henna signed release
+on:
+  push:
+    branches: ['with-henna-releases']
+    paths: ['with-henna-update.json','with-henna-apks/**','.github/workflows/with-henna-release.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate signed app and release metadata
+        shell: bash
+        run: |
+          set -euxo pipefail
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          BT=$(find "$SDK/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          VERSION=$(jq -er '.versionName' with-henna-update.json)
+          CODE=$(jq -er '.versionCode' with-henna-update.json)
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          APK="with-henna-apks/With-Henna-$VERSION.apk"
+          test "$(jq -er '.packageName' with-henna-update.json)" = app.lovissimi.henna
+          test "$(jq -er '.sizeBytes' with-henna-update.json)" = "$(stat -c %s "$APK")"
+          test "$(jq -er '.sha256' with-henna-update.json)" = "$(sha256sum "$APK" | cut -d' ' -f1)"
+          "$BT/zipalign" -c 4 "$APK"
+          "$BT/apksigner" verify --verbose --print-certs "$APK" | tee /tmp/henna-cert.txt
+          grep -F 'certificate SHA-256 digest: 083060fbc41d2328b454f4c373a078e653f805e6c8b6e514668968fec8ecb3fc' /tmp/henna-cert.txt
+          "$BT/aapt2" dump badging "$APK" > /tmp/henna-badging.txt
+          grep -F "package: name='app.lovissimi.henna' versionCode='$CODE' versionName='$VERSION'" /tmp/henna-badging.txt
+          test "$(jq -er '.apkUrl' with-henna-update.json)" = "https://github.com/${GITHUB_REPOSITORY}/releases/download/with-henna-v$VERSION/With-Henna-$VERSION.apk"
+      - name: Create immutable app release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION=$(jq -er '.versionName' with-henna-update.json)
+          TAG="with-henna-v$VERSION"
+          APK="with-henna-apks/With-Henna-$VERSION.apk"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite." >&2
+            exit 1
+          fi
+          gh release create "$TAG" "$APK" with-henna-update.json --target "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" --title "With Henna $VERSION" --notes "Signed Android app update. Existing app data is retained. Improved software-update controls and an app-specific update feed." --latest=false
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,url,assets

@@ -1,0 +1,9 @@
+{
+  "packageName": "app.lovissimi.henna",
+  "versionName": "1.1.1",
+  "versionCode": 3,
+  "sha256": "c986ab4fb05154e2b4bb412ab92fb1a3a6cc5d1a40301c23785ebb49a107669b",
+  "sizeBytes": 427786,
+  "apkUrl": "https://github.com/grouchomarxc137-star/android-apps/releases/download/with-henna-v1.1.1/With-Henna-1.1.1.apk",
+  "notes": "Improved app update controls; dedicated update channel."
+}
