@@ -1,9 +1,9 @@
 {
   "packageName": "app.lovissimi.henna",
-  "versionName": "1.1.3",
-  "versionCode": 5,
-  "sha256": "ac177f0ee7ff32ca236588c028105faeb2a3636a30eaee5bb18831817ef394d9",
-  "sizeBytes": 431967,
-  "apkUrl": "https://github.com/grouchomarxc137-star/android-apps/releases/download/with-henna-v1.1.3/With-Henna-1.1.3.apk",
-  "notes": "Settings now shows the actual installed Android version. Retains interactive widget and two-second undo."
+  "versionName": "1.1.4",
+  "versionCode": 6,
+  "sha256": "6a82080c4494696883b962465f7af4b972dff3c380ac4dfb94d7940779ff67dd",
+  "sizeBytes": 440544,
+  "apkUrl": "https://github.com/grouchomarxc137-star/android-apps/releases/download/with-henna-v1.1.4/With-Henna-1.1.4.apk",
+  "notes": "Fixed Samsung widget clipping, stable Undo hit target, broadcast-only taps, reliable 2-second visibility and launcher-delay handling."
 }
